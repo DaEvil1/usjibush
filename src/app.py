@@ -10,6 +10,7 @@ from dotenv import load_dotenv
 import os, psycopg, asyncio, datetime
 
 import db_adapter, util, sessions
+from api import api
 
 # Load environment variables
 current_dir = os.path.dirname(os.path.realpath(__file__))
@@ -23,6 +24,7 @@ SITE_URL = os.getenv("SITE_URL")
 
 # Initialize the app and other components
 app = Sanic("Usjibush")
+app.blueprint(api)
 session = Session(app, interface=InMemorySessionInterface())
 
 current_dir = os.path.dirname(os.path.realpath(__file__))

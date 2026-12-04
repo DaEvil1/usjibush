@@ -212,3 +212,109 @@ AND d.amount = (select min(amount) from deadpool where month = dr.month and year
 AND dr.month = (select "month" from get_previous_month_and_year())
 AND dr.year = (select "year" from get_previous_month_and_year())
 """
+
+# --- Read-only API (/api) ---------------------------------------------------
+
+# Same formula as recalculateOverallRating() in client/js/review_burger.js:
+# the average of all ratings, where fries only count when they were rated.
+_OVERALL_RATING_EXPR = """
+ROUND(
+    (br.bun_rating + br.patty_rating + br.toppings_rating + COALESCE(br.fries_rating, 0)
+     + br.taste_total_rating + br.location_rating + br.value_rating + br.x_factor_rating)::numeric
+    / (7 + CASE WHEN br.fries_rating IS NULL THEN 0 ELSE 1 END),
+    2
+)::float
+"""
+
+API_BURGER_REVIEWS_SQL = f"""
+SELECT
+br.id,
+u.username,
+bl.id AS location_id,
+bl."name" AS location,
+to_char(br.date, 'YYYY-MM-DD') AS date,
+br.burger_name,
+br.bun_rating,
+br.bun_remarks,
+br.patty_rating,
+br.patty_remarks,
+br.toppings_rating,
+br.toppings_remarks,
+br.fries_rating,
+br.fries_remarks,
+br.taste_total_rating,
+br.taste_total_remarks,
+br.location_rating,
+br.location_remarks,
+br.value_rating,
+br.value_remarks,
+br.x_factor_rating,
+br.x_factor_remarks,
+br.overall_remarks,
+{_OVERALL_RATING_EXPR} AS overall_rating
+FROM burger_review br
+JOIN "user" u ON br.user_id = u.id
+JOIN burger_location bl ON br.burger_location_id = bl.id
+WHERE (%(id)s::int IS NULL OR br.id = %(id)s::int)
+AND (%(location)s::text IS NULL OR bl.id::text = %(location)s OR bl."name" ILIKE '%%' || %(location)s || '%%')
+AND (%(username)s::text IS NULL OR u.username ILIKE %(username)s)
+AND (%(search)s::text IS NULL OR concat_ws(' ',
+    br.burger_name, br.bun_remarks, br.patty_remarks, br.toppings_remarks, br.fries_remarks,
+    br.taste_total_remarks, br.location_remarks, br.value_remarks, br.x_factor_remarks,
+    br.overall_remarks) ILIKE '%%' || %(search)s || '%%')
+ORDER BY br.date DESC, u.username, br.id
+LIMIT %(limit)s
+"""
+
+API_BURGER_LOCATIONS_SQL = f"""
+SELECT
+bl.id,
+bl."name",
+COUNT(br.id) AS review_count,
+ROUND(AVG({_OVERALL_RATING_EXPR})::numeric, 2)::float AS avg_overall_rating,
+to_char(MAX(br.date), 'YYYY-MM-DD') AS last_reviewed
+FROM burger_location bl
+LEFT JOIN burger_review br ON br.burger_location_id = bl.id
+GROUP BY bl.id, bl."name"
+ORDER BY avg_overall_rating DESC NULLS LAST, bl."name"
+"""
+
+API_USERS_SQL = """
+SELECT
+u.username,
+r."name" AS role,
+u.approved,
+(SELECT COUNT(*) FROM burger_review br WHERE br.user_id = u.id) AS burger_review_count,
+(SELECT COUNT(*) FROM deadpool d WHERE d.user_id = u.id) AS deadpool_guess_count,
+(SELECT COUNT(*) FROM deadpool d WHERE d.user_id = u.id AND d.is_winner) AS deadpool_wins
+FROM "user" u
+JOIN "role" r ON u.role_id = r.id
+ORDER BY u.username
+"""
+
+# Only months that have a result; guesses for the open month stay hidden,
+# just like on the /deadpool page.
+API_DEADPOOL_RESULTS_SQL = """
+SELECT
+dr.month,
+dr.year,
+dr.amount AS result_amount,
+u.username,
+d.amount AS guess_amount,
+d.is_winner
+FROM deadpool_result dr
+LEFT JOIN deadpool d ON d.month = dr.month AND d.year = dr.year
+LEFT JOIN "user" u ON d.user_id = u.id
+WHERE (%(year)s::int IS NULL OR dr.year = %(year)s::int)
+ORDER BY dr.year DESC, to_date(dr.month, 'FMMonth') DESC, d.is_winner DESC, d.amount, u.username
+"""
+
+API_DEADPOOL_OPEN_ROUND_SQL = """
+SELECT
+nm.month,
+nm.year,
+COUNT(d.id) AS guess_count
+FROM get_next_month_and_year() nm
+LEFT JOIN deadpool d ON d.month = nm.month AND d.year = nm.year
+GROUP BY nm.month, nm.year
+"""
