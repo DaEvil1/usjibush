@@ -5,10 +5,116 @@
     <h1>Burger Reviews</h1>
 </head>
 <body>
-    <div class = "content">
-        {% for review in burger_reviews %}
-            {% include '_review.jinja' %}
-        {% endfor %}
+    <div class="content">
+        <div class="page wide">
+            {% if leaderboard %}
+                <section class="card">
+                    <h2>Ranking{% if is_filtered %} <span class="hint">(filtered)</span>{% endif %}</h2>
+                    <table class="data-table leaderboard">
+                        <thead><tr><th class="num">#</th><th>Place</th><th class="num">Average</th><th class="num">Reviews</th><th>Best burger</th></tr></thead>
+                        <tbody>
+                        {% for row in leaderboard %}
+                            <tr>
+                                <td class="num">{{ loop.index }}</td>
+                                <td>{{ row.place }}</td>
+                                <td class="num"><span class="score {{ 'score-high' if row.average >= 4 else ('score-mid' if row.average >= 3 else 'score-low') }}">{{ '%.2f'|format(row.average) }}</span></td>
+                                <td class="num">{{ row.review_count }}</td>
+                                <td><a href="/burger_review/{{ row.best_review_id }}">{{ row.best_burger }}</a></td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </section>
+            {% endif %}
+
+            <section class="card">
+                <form class="filters" method="get" action="/burger_reviews">
+                    <div class="filter">
+                        <label for="f-place">Place</label>
+                        <select id="f-place" name="place">
+                            <option value="">All places</option>
+                            {% for p in places %}<option value="{{ p }}" {{ 'selected' if p == filters.place }}>{{ p }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter">
+                        <label for="f-reviewer">Reviewer</label>
+                        <select id="f-reviewer" name="reviewer">
+                            <option value="">Everyone</option>
+                            {% for r in reviewers %}<option value="{{ r }}" {{ 'selected' if r == filters.reviewer }}>{{ r }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter">
+                        <label for="f-min">Overall at least</label>
+                        <select id="f-min" name="min">
+                            <option value="">Any</option>
+                            {% for m in min_rating_options %}<option value="{{ m }}" {{ 'selected' if m == filters.min }}>{{ m }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter grow">
+                        <label for="f-q">Search</label>
+                        <input type="text" id="f-q" name="q" value="{{ filters.q or '' }}" placeholder="Burger, place or remarks">
+                    </div>
+                    {% for c in columns if c.active %}
+                        <input type="hidden" name="sort" value="{{ c.key }}">
+                        <input type="hidden" name="dir" value="{{ c.direction }}">
+                    {% endfor %}
+                    <div class="filter actions">
+                        <button type="submit">Filter</button>
+                        {% if is_filtered %}<a class="reset" href="/burger_reviews">Reset</a>{% endif %}
+                    </div>
+                </form>
+
+                <p class="hint count">Showing {{ reviews|length }} of {{ total }} reviews</p>
+
+                {% if reviews %}
+                    <div class="table-scroll">
+                        <table class="data-table reviews-table">
+                            <thead>
+                                <tr>
+                                    {% for c in columns %}
+                                        <th class="{{ 'num' if c.key not in ['date', 'burger', 'place', 'reviewer'] }}{{ ' active' if c.active }}"
+                                            {% if c.active %}aria-sort="{{ 'ascending' if c.direction == 'asc' else 'descending' }}"{% endif %}>
+                                            <a href="{{ c.url }}">{{ c.title }}{% if c.active %} {{ '&#9650;'|safe if c.direction == 'asc' else '&#9660;'|safe }}{% endif %}</a>
+                                        </th>
+                                    {% endfor %}
+                                </tr>
+                            </thead>
+                            <tbody>
+                            {% for r in reviews %}
+                                <tr>
+                                    <td class="nowrap">{{ r.date }}</td>
+                                    <td class="burger">
+                                        <a href="/burger_review/{{ r.id }}">{{ r.burger_name }}</a>
+                                        {% if r.remarks %}
+                                            <details>
+                                                <summary>Remarks</summary>
+                                                <dl>
+                                                    {% for label, text in r.remarks %}<dt>{{ label }}</dt><dd>{{ text }}</dd>{% endfor %}
+                                                </dl>
+                                            </details>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ r.location }}</td>
+                                    <td>{{ r.username }}</td>
+                                    <td class="num"><span class="score {{ r.score_class }}">{{ '%.2f'|format(r.overall_rating) }}</span></td>
+                                    <td class="num">{{ r.bun_rating }}</td>
+                                    <td class="num">{{ r.patty_rating }}</td>
+                                    <td class="num">{{ r.toppings_rating }}</td>
+                                    <td class="num">{{ r.fries_rating if r.fries_rating is not none else '–' }}</td>
+                                    <td class="num">{{ r.taste_total_rating }}</td>
+                                    <td class="num">{{ r.location_rating }}</td>
+                                    <td class="num">{{ r.value_rating }}</td>
+                                    <td class="num">{{ r.x_factor_rating }}</td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p>No reviews match.</p>
+                {% endif %}
+            </section>
+        </div>
     </div>
 </body>
 </html>

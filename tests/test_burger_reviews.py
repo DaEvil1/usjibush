@@ -140,7 +140,10 @@ def test_overall_rating_shown(login, db):
     c = login("alice")
     _submit(c)  # (4+5+4+3+5+4+3+1) / 8
     _submit(login("bob"), location="1", fries_rating="")  # (4+5+4+5+4+3+1) / 7, fries not counted
-    page = c.get("/burger_reviews").text
-    assert "<strong>Overall Rating:</strong> 3.63/5" in page
-    assert "<strong>Overall Rating:</strong> 3.71/5" in page
-    assert "<strong>Fries Rating:</strong> Not rated" in page
+    alice_page = c.get("/burger_review/1").text
+    bob_page = c.get("/burger_review/2").text
+    assert "<strong>Overall Rating:</strong> 3.63/5" in alice_page
+    assert "<strong>Overall Rating:</strong> 3.71/5" in bob_page
+    assert "<strong>Fries Rating:</strong> Not rated" in bob_page
+    overview = c.get("/burger_reviews").text
+    assert ">3.63</span>" in overview and ">3.71</span>" in overview

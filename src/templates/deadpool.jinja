@@ -1,47 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
 <head>
     {% include 'header.jinja' %}
+    <h1>Deadpool</h1>
 </head>
 <body>
-    <div class = "content">
-        {% if is_admin %}
-            <h2>Admin Controls</h2>
-            <h3>Result for deadpool for {{previous_month}}:</h3>
-            <form action="/deadpool_result" method="post">
-                <label for="amount">Amount:</label>
-                <input type="number" id="amount" name="amount" required value="{{ result_previous_month if result_previous_month is not none else '' }}">
-                <button type="submit" class="admin_button">Submit</button>
-            </form>
-            <br>
-        {% endif %}
+    <div class="content">
+        <div class="page">
+            {% if error %}<div class="message error">{{ error }}</div>{% endif %}
+            {% if message %}<div class="message success">{{ message }}</div>{% endif %}
 
-        <form action="/deadpool" method="post">
-            <label for="number">Deadpool guess for {{next_month}}:</label>
-            <input type="number" id="amount" name="amount" value="{{ current_guess if current_guess is not none else '' }}" required>
-            <button type="submit">Submit</button>
-        </form>
+            {% if user.is_admin %}
+                <p class="admin-link"><a href="/admin/deadpool">Admin panel: results and winners &rarr;</a></p>
+            {% endif %}
 
-        {% if deadpool_results %}
-            <h2>Deadpool Results</h2>
-            <ul>
-                {% for month, results in deadpool_results.items() %}
-                    <li>
-                        <strong>{{ month }}</strong>
-                        <ul>
-                            {% for result in results %}
-                                <li>
-                                    {% if result.is_winner %}
-                                        <strong>{{ result.username }}: {{ result.guess_amount }}</strong>
-                                    {% else %}
-                                        {{ result.username }}: {{ result.guess_amount }}
-                                    {% endif %}
-                                </li>
+            <section class="card">
+                <h2>Deadpool guess for {{ next_month.name }}</h2>
+                <form action="/deadpool" method="post" class="inline-form">
+                    <input type="hidden" name="month" value="{{ next_month.key }}">
+                    <label for="amount">Amount</label>
+                    <input type="number" id="amount" name="amount" min="0" required
+                           value="{{ next_month.guess.amount if next_month.guess else '' }}">
+                    <button type="submit">Submit</button>
+                </form>
+                {% if next_month.guess %}
+                    <p class="hint">Your guess: {{ next_month.guess.amount }}{% if next_month.guess.submitted_at %} (submitted {{ next_month.guess.submitted_at }}){% endif %}</p>
+                {% endif %}
+            </section>
+
+            {% if late_months %}
+                <section class="card">
+                    <h2>Missed a month?</h2>
+                    <p class="hint">You can still add or change a guess for a month that has no result yet.
+                        It is marked as late, and the admin decides whether it counts.</p>
+                    <form action="/deadpool" method="post" class="inline-form">
+                        <label for="late-month">Month</label>
+                        <select id="late-month" name="month">
+                            {% for m in late_months %}
+                                <option value="{{ m.key }}">{{ m.label }}{% if m.guess %} (your guess: {{ m.guess.amount }}{{ ', late' if m.guess.late }}){% endif %}</option>
                             {% endfor %}
-                        </ul>
-                    </li>
+                        </select>
+                        <label for="late-amount">Amount</label>
+                        <input type="number" id="late-amount" name="amount" min="0" required>
+                        <button type="submit">Submit late guess</button>
+                    </form>
+                </section>
+            {% endif %}
+
+            <section class="card">
+                <h2>Results</h2>
+                {% for m in settled_months %}
+                    <div class="month">
+                        <h3>{{ m.label }} <span class="result">Result: {{ m.result }}</span></h3>
+                        {% if m.guesses %}
+                            <table class="data-table">
+                                <thead><tr><th>Player</th><th class="num">Guess</th><th class="num">Off by</th><th></th></tr></thead>
+                                <tbody>
+                                {% for g in m.guesses %}
+                                    <tr class="{{ 'winner' if g.is_winner }}">
+                                        <td>{% if g.is_winner %}<strong>{{ g.username }}</strong> &#127942;{% else %}{{ g.username }}{% endif %}</td>
+                                        <td class="num">{{ g.amount }}</td>
+                                        <td class="num">{{ g.difference }}</td>
+                                        <td>{% if g.late %}<span class="badge late">late</span>{% endif %}</td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        {% else %}
+                            <p class="hint">No guesses.</p>
+                        {% endif %}
+                    </div>
+                {% else %}
+                    <p>No results available.</p>
                 {% endfor %}
-            </ul>
-        {% else %}
-            <p>No results available.</p>
-        {% endif %}
+            </section>
+        </div>
     </div>
 </body>
+</html>

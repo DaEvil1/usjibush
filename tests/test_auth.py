@@ -1,7 +1,9 @@
 import pytest
 
-PROTECTED_PAGES = ["/profile", "/deadpool", "/review_burger", "/burger_reviews", "/burger_review_submitted"]
-PROTECTED_POSTS = ["/deadpool", "/deadpool_result", "/review_burger", "/change_password"]
+PROTECTED_PAGES = ["/profile", "/deadpool", "/review_burger", "/burger_reviews", "/burger_review_submitted",
+                   "/admin/deadpool"]
+PROTECTED_POSTS = ["/deadpool", "/admin/deadpool/result", "/admin/deadpool/winners", "/review_burger",
+                   "/change_password"]
 
 
 def test_login_page_renders(client, db):
