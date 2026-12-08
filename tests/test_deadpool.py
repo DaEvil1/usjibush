@@ -47,12 +47,24 @@ def test_non_admin_cannot_set_result(login, db):
     assert db.execute("SELECT count(*) FROM deadpool_result").fetchone()[0] == 0
 
 
-@pytest.mark.xfail(reason="Bug: set_deadpool_answer_previous_month() calls get_deadpool_answer_previous_month() "
-                          "without await, so it always UPDATEs and a first result is never inserted")
 def test_admin_sets_first_result_for_previous_month(login, db):
     resp = login("alice", admin=True).post("/deadpool_result", data={"amount": "5"})
     assert resp.status_code == 302 and resp.headers["location"] == "/deadpool"
     assert db.execute("SELECT month, year, amount FROM deadpool_result").fetchall() == [(*_previous_month(), 5)]
+
+
+def test_first_result_marks_winner(login, make_user, db):
+    month, year = _previous_month()
+    admin = login("alice", admin=True)
+    make_user("bob")
+    for user, amount in [("alice", 6), ("bob", 9)]:
+        db.execute("INSERT INTO deadpool (month, year, user_id, amount) "
+                   'VALUES (%s, %s, (SELECT id FROM "user" WHERE username = %s), %s)', (month, year, user, amount))
+    admin.post("/deadpool_result", data={"amount": "5"})
+    winners = db.execute('SELECT u.username FROM deadpool d JOIN "user" u ON u.id = d.user_id '
+                         "WHERE d.is_winner").fetchall()
+    assert winners == [("alice",)]
+    assert "<strong>alice: 6</strong>" in admin.get("/deadpool").text
 
 
 def test_admin_updates_result_and_winner_is_marked(login, make_user, db):

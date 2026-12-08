@@ -77,6 +77,16 @@ class Util:
                     review[key] = ""
         return burger_reviews
 
+    async def get_burger_review_by_id(self, review_id: int) -> dict | None:
+        found: list = await self.db_adapter.fetchone(sql_templates.GET_BURGER_REVIEW_BY_ID_SQL, {"id": review_id})
+        if not found:
+            return None
+        review = found[0]
+        for key, value in review.items():
+            if 'remarks' in key and value is None:
+                review[key] = ""
+        return review
+
     async def get_deadpool_results(self) -> list:
         results_dict: dict = {}
         results = await self.db_adapter.fetchall(sql_templates.GET_DEADPOOL_RESULTS_SQL)
@@ -112,7 +122,7 @@ class Util:
         return answer_previous_month
     
     async def set_deadpool_answer_previous_month(self, amount: int) -> None:
-        existing_deadpool_answer_data = self.get_deadpool_answer_previous_month()
+        existing_deadpool_answer_data = await self.get_deadpool_answer_previous_month()
         if existing_deadpool_answer_data != None:
             await self.db_adapter.execute(sql_templates.UPDATE_DEADPOOL_ANSWER_PREVIOUS_MONTH_SQL, {"amount": amount})
         else:

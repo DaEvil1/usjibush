@@ -30,7 +30,8 @@ current_dir = os.path.dirname(os.path.realpath(__file__))
 # Set up Jinja2 environment for templates
 env = Environment(
     loader=FileSystemLoader(current_dir +'/templates'),
-    autoescape=select_autoescape()
+    # Always escape: select_autoescape() only covers .html/.htm/.xml, and our templates are .jinja
+    autoescape=True
 )
 
 # Database credentials
@@ -186,13 +187,16 @@ async def burger_reviews(request: Request):
     burger_reviews = await app.ctx.util.get_all_burger_reviews()
     return render_template("burger_reviews.jinja", user=user, burger_reviews=burger_reviews)
 
-@app.route("/burger_review/<id>", methods=["GET"])
-async def burger_review(request: Request, id: str):
+@app.route("/burger_review/<id:int>", methods=["GET"])
+async def burger_review(request: Request, id: int):
     session_token = request.cookies.get("session_token")
     if not session_token or session_token not in app.ctx.sessions.sessions:
         return redirect("/")
     user: dict = app.ctx.sessions.sessions[session_token]
-    return render_template("burger_review.jinja", user=user)
+    review = await app.ctx.util.get_burger_review_by_id(id)
+    if review is None:
+        return text("Review not found", status=404)
+    return render_template("burger_review.jinja", user=user, review=review)
 
 @app.route("/logout", methods=["GET"])
 async def logout(request: Request):

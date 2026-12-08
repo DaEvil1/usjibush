@@ -35,7 +35,8 @@ INSERT INTO burger_review (
     value_rating, 
     value_remarks,
     x_factor_rating,
-    x_factor_remarks)
+    x_factor_remarks,
+    overall_remarks)
 VALUES (
     (SELECT id FROM "user" WHERE username = %(username)s),
     %(location)s,
@@ -56,7 +57,8 @@ VALUES (
     %(value_rating)s,
     %(value_remarks)s,
     %(x_factor_rating)s,
-    %(x_factor_remarks)s
+    %(x_factor_remarks)s,
+    %(overall_remarks)s
     )
 """
 
@@ -120,6 +122,36 @@ FROM burger_review br
 JOIN "user" u ON br.user_id = u.id
 JOIN burger_location bl ON br.burger_location_id = bl.id
 ORDER BY br.date DESC, u.username
+"""
+
+GET_BURGER_REVIEW_BY_ID_SQL = """
+SELECT 
+br.id,
+u.username,
+bl."name" AS location,
+br.date,
+br.burger_name,
+br.bun_rating,
+br.bun_remarks,
+br.patty_rating,
+br.patty_remarks,
+br.toppings_rating,
+br.toppings_remarks,
+br.fries_rating,
+br.fries_remarks,
+br.taste_total_rating,
+br.taste_total_remarks,
+br.location_rating,
+br.location_remarks,
+br.value_rating,
+br.value_remarks,
+br.x_factor_rating,
+br.x_factor_remarks,
+br.overall_remarks
+FROM burger_review br
+JOIN "user" u ON br.user_id = u.id
+JOIN burger_location bl ON br.burger_location_id = bl.id
+WHERE br.id = %(id)s
 """
 
 GET_DEADPOOL_RESULTS_SQL = """

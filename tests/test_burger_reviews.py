@@ -61,8 +61,6 @@ def test_each_user_has_own_review(login, db):
     assert db.execute("SELECT count(*) FROM burger_review").fetchone()[0] == 2
 
 
-@pytest.mark.xfail(reason="Bug: ADD_BURGER_REVIEW_SQL does not insert overall_remarks, "
-                          "so it is lost on the first submission")
 def test_overall_remarks_saved_on_first_submission(login, db):
     _submit(login("alice"))
     assert db.execute("SELECT overall_remarks FROM burger_review").fetchone()[0] == "Best so far"
@@ -104,8 +102,6 @@ def test_reviews_page_lists_reviews(login):
     assert page.text.index("Bien Classic") < page.text.index("Holy Moly"), "newest first"
 
 
-@pytest.mark.xfail(reason="Bug (stored XSS): select_autoescape() only escapes .html/.htm/.xml, "
-                          "and the templates are .jinja, so user text is rendered as raw HTML")
 def test_reviews_page_escapes_html(login):
     c = login("alice")
     _submit(c, bun_remarks="<script>alert(1)</script>")
@@ -114,9 +110,27 @@ def test_reviews_page_escapes_html(login):
     assert "&lt;script&gt;" in page
 
 
-@pytest.mark.xfail(reason="Bug: /burger_review/<id> renders burger_review.jinja, which does not exist")
 def test_single_review_page(login, db):
     c = login("alice")
     _submit(c)
     review_id = db.execute("SELECT id FROM burger_review").fetchone()[0]
-    assert c.get(f"/burger_review/{review_id}").status_code == 200
+    page = c.get(f"/burger_review/{review_id}")
+    assert page.status_code == 200
+    assert "Holy Moly" in page.text and "Holy Cow" in page.text and "soft brioche" in page.text
+    assert "Best so far" in page.text
+
+
+def test_reviews_page_links_to_single_review(login, db):
+    c = login("alice")
+    _submit(c)
+    review_id = db.execute("SELECT id FROM burger_review").fetchone()[0]
+    assert f'href="/burger_review/{review_id}"' in c.get("/burger_reviews").text
+
+
+def test_single_review_page_unknown_id(login):
+    assert login().get("/burger_review/999").status_code == 404
+
+
+def test_single_review_page_requires_login(client, db):
+    resp = client.get("/burger_review/1")
+    assert resp.status_code == 302 and resp.headers["location"] == "/"
