@@ -27,14 +27,18 @@ git log -1 --oneline       # note this commit, it is what you roll back to
 
 1. **Back up the database** (recommended when `src/schema.sql` changed):
 
+   The database runs Postgres 17 and the droplet's own `pg_dump` is version 15, which refuses to dump a
+   newer server. Run version 17 in a throwaway container instead:
+
    ```bash
    set -a; . ./.env; set +a
-   PGPASSWORD="$DB_PASSWORD" pg_dump -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "${DB_NAME:-$DB_USER}" \
-       -Fc -f /root/usjibush-$(date +%F).dump
+   docker run --rm --network host -e PGPASSWORD="$DB_PASSWORD" -v /root:/backup postgres:17-alpine \
+       pg_dump -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "${DB_NAME:-$DB_USER}" \
+       -Fc -f /backup/usjibush-$(date +%F).dump
+   ls -lh /root/usjibush-*.dump
    ```
 
-   If `pg_dump` complains about a server version mismatch, the database is newer than the droplet's
-   Postgres client; take a backup from the database provider instead.
+   (If the database is ever upgraded, use the matching `postgres:<version>-alpine` image.)
 
 2. **Get the code:**
 
@@ -81,4 +85,4 @@ systemctl restart usjibush
 
 Schema changes only add things (`IF NOT EXISTS`), so older code keeps working on the updated database.
 Go back to `master` with `git checkout master` before the next update. To restore the database itself, use
-`pg_restore` with the dump from step 1.
+`pg_restore` with the dump from step 1, through the same `postgres:17-alpine` container.
