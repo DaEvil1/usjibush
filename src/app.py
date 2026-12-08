@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 
 import os, psycopg, asyncio, datetime
 
-import db_adapter, util, sessions
+import db_adapter, util, sessions, review_overview, deadpool as deadpool_module
 
 # Load environment variables
 current_dir = os.path.dirname(os.path.realpath(__file__))
@@ -30,7 +30,8 @@ current_dir = os.path.dirname(os.path.realpath(__file__))
 # Set up Jinja2 environment for templates
 env = Environment(
     loader=FileSystemLoader(current_dir +'/templates'),
-    autoescape=select_autoescape()
+    # Always escape: select_autoescape() only covers .html/.htm/.xml, and our templates are .jinja
+    autoescape=True
 )
 
 # Database credentials
@@ -49,6 +50,7 @@ async def setup_db(app: Sanic, loop: asyncio.AbstractEventLoop):
     await app.ctx.db_adapter.init()
     app.ctx.sessions = sessions.Sessions()
     app.ctx.util = util.Util(app.ctx.db_adapter)
+    app.ctx.deadpool = deadpool_module.Deadpool(app.ctx.db_adapter)
 
 @app.listener('after_server_stop')
 async def close_db(app: Sanic, loop: asyncio.AbstractEventLoop):
@@ -73,7 +75,8 @@ async def login(request: Request):
     logInObject = await request.app.ctx.util.login(username, password)
     if logInObject["success"]:
         sessionToken: str = await request.app.ctx.util.generate_session_token(username)
-        await app.ctx.sessions.login(username, sessionToken)
+        is_admin = await request.app.ctx.util.is_admin(username)
+        await app.ctx.sessions.login(username, sessionToken, is_admin)
         loginResponse = redirect("/profile")
         loginResponse.add_cookie("session_token", sessionToken)
         return loginResponse
@@ -89,52 +92,92 @@ async def profile(request: Request):
     user: dict = app.ctx.sessions.sessions[session_token]
     return render_template("profile.jinja", user=user)
 
-@app.route("/deadpool", methods=["GET"])
-async def deadpool(request: Request):
+def current_user(request: Request):
     session_token = request.cookies.get("session_token")
     if not session_token or session_token not in app.ctx.sessions.sessions:
+        return None
+    return app.ctx.sessions.sessions[session_token]
+
+async def render_deadpool(user, error: str = None, message: str = None, status: int = 200):
+    page = await app.ctx.deadpool.player_page(user.username)
+    resp = render_template("deadpool.jinja", user=user, error=error, message=message, **page)
+    resp.status = status
+    return resp
+
+@app.route("/deadpool", methods=["GET"])
+async def deadpool(request: Request):
+    user = current_user(request)
+    if not user:
         return redirect("/")
-    user: dict = app.ctx.sessions.sessions[session_token]
-    deadpool_results = await app.ctx.util.get_deadpool_results()
-    current_guess = await app.ctx.util.get_deadpool_guess(user.username)
-    is_admin = await app.ctx.util.is_admin(user.username)
-    today = datetime.date.today()
-    next_month = (today.replace(day=28) + datetime.timedelta(days=4)).strftime("%B")
-    previous_month = (today.replace(day=1) - datetime.timedelta(days=1)).strftime("%B")
-    result_previous_month = await app.ctx.util.get_deadpool_answer_previous_month()
-    return render_template(
-        "deadpool.jinja",
-        user=user,
-        is_admin=is_admin,
-        deadpool_results=deadpool_results,
-        current_guess=current_guess,
-        next_month=next_month,
-        previous_month=previous_month,
-        result_previous_month=result_previous_month
-        )
+    saved = request.args.get("saved")
+    message = None
+    if saved:
+        try:
+            message = f"Your guess for {deadpool_module.month_label(deadpool_module.parse_month_key(saved))} is saved."
+        except ValueError:
+            pass
+    return await render_deadpool(user, message=message)
 
 @app.route("/deadpool", methods=["POST"])
 async def deadpool_post(request: Request):
-    session_token = request.cookies.get("session_token")
-    if not session_token or session_token not in app.ctx.sessions.sessions:
+    user = current_user(request)
+    if not user:
         return redirect("/")
-    user: dict = app.ctx.sessions.sessions[session_token]
-    amount = request.form.get("amount")
-    await app.ctx.util.add_deadpool_guess(user.username, amount)
-    return redirect("/deadpool")
+    try:
+        ym = await app.ctx.deadpool.submit_guess(user.username, request.form.get("month"), request.form.get("amount"))
+    except ValueError as e:
+        return await render_deadpool(user, error=str(e), status=400)
+    return redirect(f"/deadpool?saved={deadpool_module.month_key(ym)}")
 
-@app.route("/deadpool_result", methods=["POST"])
-async def deadpool_results_post(request: Request):
-    session_token = request.cookies.get("session_token")
-    if not session_token or session_token not in app.ctx.sessions.sessions:
+async def admin_user(request: Request):
+    user = current_user(request)
+    if not user or not await app.ctx.util.is_admin(user.username):
+        return None
+    return user
+
+async def render_admin_deadpool(user, error: str = None, message: str = None, status: int = 200, saved: str = None):
+    page = await app.ctx.deadpool.admin_page()
+    resp = render_template("admin_deadpool.jinja", user=user, error=error, message=message, saved=saved, **page)
+    resp.status = status
+    return resp
+
+@app.route("/admin/deadpool", methods=["GET"])
+async def admin_deadpool(request: Request):
+    user = await admin_user(request)
+    if not user:
         return redirect("/")
-    user: dict = app.ctx.sessions.sessions[session_token]
-    if not await app.ctx.util.is_admin(user.username):
+    message = None
+    saved = request.args.get("saved")
+    if saved:
+        try:
+            message = f"Saved {deadpool_module.month_label(deadpool_module.parse_month_key(saved))}."
+        except ValueError:
+            pass
+    return await render_admin_deadpool(user, message=message, saved=saved)
+
+@app.route("/admin/deadpool/result", methods=["POST"])
+async def admin_deadpool_result(request: Request):
+    user = await admin_user(request)
+    if not user:
         return redirect("/")
-    amount = request.form.get("amount")
-    await app.ctx.util.set_deadpool_answer_previous_month(amount)
-    await app.ctx.util.set_deadpool_winners_previous_month()
-    return redirect("/deadpool")
+    try:
+        ym = await app.ctx.deadpool.set_result(request.form.get("month"), request.form.get("amount"))
+    except ValueError as e:
+        return await render_admin_deadpool(user, error=str(e), status=400)
+    key = deadpool_module.month_key(ym)
+    return redirect(f"/admin/deadpool?saved={key}#month-{key}")
+
+@app.route("/admin/deadpool/winners", methods=["POST"])
+async def admin_deadpool_winners(request: Request):
+    user = await admin_user(request)
+    if not user:
+        return redirect("/")
+    try:
+        ym = await app.ctx.deadpool.set_winners(request.form.get("month"), request.form.getlist("winner") or [])
+    except ValueError as e:
+        return await render_admin_deadpool(user, error=str(e), status=400)
+    key = deadpool_module.month_key(ym)
+    return redirect(f"/admin/deadpool?saved={key}#month-{key}")
 
 @app.route("/review_burger", methods=["GET"])
 async def review_burger_get(request: Request):
@@ -184,15 +227,19 @@ async def burger_reviews(request: Request):
         return redirect("/")
     user: dict = app.ctx.sessions.sessions[session_token]
     burger_reviews = await app.ctx.util.get_all_burger_reviews()
-    return render_template("burger_reviews.jinja", user=user, burger_reviews=burger_reviews)
+    overview = review_overview.build(burger_reviews, request.args)
+    return render_template("burger_reviews.jinja", user=user, **overview)
 
-@app.route("/burger_review/<id>", methods=["GET"])
-async def burger_review(request: Request, id: str):
+@app.route("/burger_review/<id:int>", methods=["GET"])
+async def burger_review(request: Request, id: int):
     session_token = request.cookies.get("session_token")
     if not session_token or session_token not in app.ctx.sessions.sessions:
         return redirect("/")
     user: dict = app.ctx.sessions.sessions[session_token]
-    return render_template("burger_review.jinja", user=user)
+    review = await app.ctx.util.get_burger_review_by_id(id)
+    if review is None:
+        return text("Review not found", status=404)
+    return render_template("burger_review.jinja", user=user, review=review)
 
 @app.route("/logout", methods=["GET"])
 async def logout(request: Request):

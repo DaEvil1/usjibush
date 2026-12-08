@@ -13,6 +13,7 @@
                 <li><a href="/deadpool">Deadpool</a></li>
                 <li><a href="/burger_reviews">Burger Reviews</a></li>
                 <li><a href="/review_burger">Review Burger</a></li>
+                {% if user.is_admin %}<li><a href="/admin/deadpool">Admin</a></li>{% endif %}
                 <li><a href="/profile">Profile</a></li>
                 <li><a href="/logout">Logout</a></li>
             </ul>

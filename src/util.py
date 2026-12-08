@@ -48,7 +48,7 @@ class Util:
     async def get_burger_reviews(self, username: str, burger_location_id: int) -> dict:
         burger_review: list = await self.db_adapter.fetchall(sql_templates.GET_BURGER_REVIEW_SQL, {"username": username, "burger_location_id": burger_location_id})
         burger_review_dict = {
-            id: None,
+            "id": None,
             "burger_location_id": burger_location_id,
             "bun_rating": None,
             "bun_remarks": "",
@@ -77,46 +77,12 @@ class Util:
                     review[key] = ""
         return burger_reviews
 
-    async def get_deadpool_results(self) -> list:
-        results_dict: dict = {}
-        results = await self.db_adapter.fetchall(sql_templates.GET_DEADPOOL_RESULTS_SQL)
-        for result in results:
-            if result["month"] not in results_dict:
-                results_dict[result["month"]] = []
-            results_dict[result["month"]].append(result)
-        return results_dict
-
-    async def get_deadpool_guess(self, username: str) -> dict:
-        guessed: list = await self.db_adapter.fetchone(sql_templates.GET_DEADPOOL_GUESS_SQL, {"username": username})
-        return int(guessed[0]['amount']) if guessed else {}
-    
-    async def add_deadpool_guess(self, username: str, amount: int) -> None:
-        existing_deadpool_guess_data = {
-            "username": username,
-        }
-        guess = {
-            "username": username,
-            "amount": amount,
-        }
-        existing_deadpool_guess_id = await self.db_adapter.fetchone(sql_templates.CHECK_EXISTING_DEADPOOL_GUESS_SQL, {**existing_deadpool_guess_data})
-        if existing_deadpool_guess_id:
-            await self.db_adapter.execute(sql_templates.UPDATE_DEADPOOL_GUESS_SQL, {**guess})
-        else:
-            await self.db_adapter.execute(sql_templates.ADD_DEADPOOL_GUESS_SQL, {**guess})
-
-    async def get_deadpool_answer_previous_month(self) -> dict:
-        answer_previous_month: int = None
-        db_result = await self.db_adapter.fetchone(sql_templates.GET_DEADPOOL_ANSWER_PREVIOUS_MONTH_SQL)
-        if db_result:
-            answer_previous_month = db_result[0]["amount"]
-        return answer_previous_month
-    
-    async def set_deadpool_answer_previous_month(self, amount: int) -> None:
-        existing_deadpool_answer_data = self.get_deadpool_answer_previous_month()
-        if existing_deadpool_answer_data != None:
-            await self.db_adapter.execute(sql_templates.UPDATE_DEADPOOL_ANSWER_PREVIOUS_MONTH_SQL, {"amount": amount})
-        else:
-            await self.db_adapter.execute(sql_templates.ADD_DEDPOOL_ANSWER_PREVIOUS_MONTH_SQL, {"amount": amount})
-    
-    async def set_deadpool_winners_previous_month(self) -> None:
-        await self.db_adapter.execute(sql_templates.SET_DEADPOOL_WINNERS_PREVIOUS_MONTH_SQL)
+    async def get_burger_review_by_id(self, review_id: int) -> dict | None:
+        found: list = await self.db_adapter.fetchone(sql_templates.GET_BURGER_REVIEW_BY_ID_SQL, {"id": review_id})
+        if not found:
+            return None
+        review = found[0]
+        for key, value in review.items():
+            if 'remarks' in key and value is None:
+                review[key] = ""
+        return review

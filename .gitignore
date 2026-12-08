@@ -174,3 +174,5 @@ cython_debug/
 *node_modules/
 
 /src/static/js/*.js
+# Test run output
+tests/app_under_test.log

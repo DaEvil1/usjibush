@@ -26,6 +26,9 @@ CREATE TABLE IF NOT EXISTS deadpool (
 )
 ;
 
+ALTER TABLE deadpool ADD COLUMN IF NOT EXISTS submitted_at TIMESTAMPTZ;
+ALTER TABLE deadpool ALTER COLUMN submitted_at SET DEFAULT now();
+
 CREATE TABLE IF NOT EXISTS deadpool_result (
     id SERIAL PRIMARY KEY,
     month TEXT NOT NULL,

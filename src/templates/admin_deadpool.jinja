@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% include 'header.jinja' %}
+    <h1>Deadpool admin</h1>
+</head>
+<body>
+    <div class="content">
+        <div class="page">
+            {% if error %}<div class="message error">{{ error }}</div>{% endif %}
+            {% if message %}<div class="message success">{{ message }}</div>{% endif %}
+
+            <section class="card">
+                <h2>Waiting for a result</h2>
+                <p class="hint">Saving a result marks the closest on-time guess(es) as winners. Late guesses
+                    are marked but not suggested; tick or untick winners and save to adjust.</p>
+                {% for m in awaiting %}
+                    {% include '_admin_month.jinja' %}
+                {% else %}
+                    <p class="hint">Nothing to settle.</p>
+                {% endfor %}
+            </section>
+
+            <section class="card">
+                <h2>In progress</h2>
+                {% for m in in_progress %}
+                    <div class="month">
+                        <h3>{{ m.label }}</h3>
+                        {% if m.guesses %}
+                            <table class="data-table">
+                                <thead><tr><th>Player</th><th class="num">Guess</th><th>Submitted</th><th></th></tr></thead>
+                                <tbody>
+                                {% for g in m.guesses %}
+                                    <tr>
+                                        <td>{{ g.username }}</td>
+                                        <td class="num">{{ g.amount }}</td>
+                                        <td>{{ g.submitted_at or 'unknown' }}</td>
+                                        <td>{% if g.late %}<span class="badge late">late</span>{% endif %}</td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        {% else %}
+                            <p class="hint">No guesses yet.</p>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </section>
+
+            <section class="card">
+                <h2>Settled</h2>
+                {% for m in settled %}
+                    {% include '_admin_month.jinja' %}
+                {% else %}
+                    <p class="hint">No results yet.</p>
+                {% endfor %}
+            </section>
+        </div>
+    </div>
+</body>
+</html>

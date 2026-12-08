@@ -1,0 +1,40 @@
+                    <div class="month" id="month-{{ m.key }}">
+                        <h3>{{ m.label }}{% if m.result is not none %} <span class="result">Result: {{ m.result }}</span>{% endif %}</h3>
+                        {% if m.key == saved %}<div class="message success">Saved.</div>{% endif %}
+                        <form action="/admin/deadpool/result" method="post" class="inline-form">
+                            <input type="hidden" name="month" value="{{ m.key }}">
+                            <label for="result-{{ m.key }}">Result</label>
+                            <input type="number" id="result-{{ m.key }}" name="amount" min="0" required
+                                   value="{{ m.result if m.result is not none else '' }}">
+                            <button type="submit" class="admin_button">{{ 'Update result' if m.result is not none else 'Save result' }} and suggest winners</button>
+                        </form>
+                        {% if m.guesses %}
+                            <form action="/admin/deadpool/winners" method="post">
+                                <input type="hidden" name="month" value="{{ m.key }}">
+                                <table class="data-table">
+                                    <thead><tr><th>Winner</th><th>Player</th><th class="num">Guess</th><th class="num">Off by</th><th>Submitted</th><th></th></tr></thead>
+                                    <tbody>
+                                    {% for g in m.guesses %}
+                                        <tr class="{{ 'winner' if g.is_winner }}">
+                                            <td><input type="checkbox" name="winner" value="{{ g.id }}" aria-label="{{ g.username }} wins"
+                                                       {{ 'checked' if g.is_winner }} {{ 'disabled' if m.result is none }}></td>
+                                            <td>{{ g.username }}</td>
+                                            <td class="num">{{ g.amount }}</td>
+                                            <td class="num">{{ g.difference if g.difference is not none else '' }}</td>
+                                            <td>{{ g.submitted_at or 'unknown' }}</td>
+                                            <td>
+                                                {% if g.late %}<span class="badge late">late</span>{% endif %}
+                                                {% if g.suggested %}<span class="badge suggested">suggested</span>{% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                    </tbody>
+                                </table>
+                                {% if m.result is not none %}
+                                    <button type="submit" class="admin_button narrow">Save winners</button>
+                                {% endif %}
+                            </form>
+                        {% else %}
+                            <p class="hint">No guesses.</p>
+                        {% endif %}
+                    </div>

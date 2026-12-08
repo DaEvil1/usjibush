@@ -288,3 +288,256 @@ a:visited {
     margin-top: 160px;
     width: calc(100%);
 }
+/* --- Pages, cards and tables ------------------------------------------- */
+
+.page {
+    max-width: 900px;
+    margin: 0 auto 40px;
+    padding: 0 12px;
+}
+
+.page.wide {
+    max-width: 1300px;
+}
+
+.card {
+    background-color: var(--container-background-color);
+    border-radius: 8px;
+    box-shadow: 0 1px 6px var(--box-shadow-color);
+    padding: 18px 20px;
+    margin: 16px 0;
+}
+
+.card h2 {
+    font-size: 1.25rem;
+    margin-bottom: 12px;
+}
+
+.month {
+    border-top: 1px solid #e5e5e5;
+    padding: 14px 0;
+}
+
+.month:first-of-type {
+    border-top: none;
+}
+
+.month h3 {
+    font-size: 1.05rem;
+    margin-bottom: 8px;
+}
+
+.month .result {
+    font-weight: normal;
+    color: #555;
+    margin-left: 8px;
+}
+
+.hint {
+    color: #666;
+    font-size: 0.9rem;
+    margin: 6px 0;
+}
+
+.message {
+    margin: 12px 0;
+}
+
+.message.error {
+    border: 1px solid var(--error-color);
+}
+
+.admin-link {
+    margin: 12px 0;
+}
+
+.admin-link a:link, .admin-link a:visited {
+    color: var(--admin-color);
+    font-weight: bold;
+}
+
+.inline-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0;
+}
+
+.inline-form input[type="number"], .inline-form select {
+    width: auto;
+    min-width: 120px;
+    margin: 0;
+    padding: 8px 10px;
+    border: 1px solid var(--input-border-color);
+    border-radius: 4px;
+}
+
+.inline-form button, button.narrow {
+    width: auto;
+    padding: 8px 16px;
+    margin-top: 8px;
+}
+
+.inline-form button {
+    margin-top: 0;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+}
+
+.data-table th, .data-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #eee;
+    text-align: left;
+    vertical-align: top;
+}
+
+.data-table th {
+    background-color: #fafafa;
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.data-table th a:link, .data-table th a:visited {
+    color: #333;
+}
+
+.data-table th.active a {
+    color: var(--header-background-color);
+}
+
+.data-table tbody tr:hover {
+    background-color: #f7f7ff;
+}
+
+.data-table tr.winner {
+    background-color: #fff8e1;
+}
+
+.data-table .num {
+    text-align: right;
+}
+
+.data-table td a:link, .data-table td a:visited {
+    color: #2a5db0;
+    font-weight: bold;
+}
+
+.nowrap {
+    white-space: nowrap;
+}
+
+.table-scroll {
+    overflow-x: auto;
+}
+
+.badge {
+    display: inline-block;
+    font-size: 0.75rem;
+    padding: 2px 6px;
+    border-radius: 10px;
+    margin-right: 4px;
+    font-weight: bold;
+}
+
+.badge.late {
+    background-color: #ffe0b2;
+    color: #8a4b00;
+}
+
+.badge.suggested {
+    background-color: #c8e6c9;
+    color: #1b5e20;
+}
+
+.score {
+    display: inline-block;
+    min-width: 3.2em;
+    padding: 2px 6px;
+    border-radius: 4px;
+    text-align: center;
+    font-weight: bold;
+}
+
+.score-high { background-color: #c8e6c9; color: #1b5e20; }
+.score-mid  { background-color: #fff3c4; color: #6d5200; }
+.score-low  { background-color: #ffcdd2; color: #8e0000; }
+
+.reviews-table details summary {
+    cursor: pointer;
+    color: #666;
+    font-size: 0.85rem;
+}
+
+.reviews-table dl {
+    margin-top: 6px;
+    font-size: 0.85rem;
+}
+
+.reviews-table dt {
+    font-weight: bold;
+    margin-top: 4px;
+}
+
+.reviews-table td.burger {
+    min-width: 180px;
+}
+
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-end;
+    margin-bottom: 8px;
+}
+
+.filters .filter {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.85rem;
+    color: #555;
+}
+
+.filters .filter.grow {
+    flex: 1;
+    min-width: 180px;
+}
+
+.filters input[type="text"], .filters select {
+    width: 100%;
+    margin: 0;
+    padding: 8px 10px;
+}
+
+.filters .actions {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+}
+
+.filters button {
+    width: auto;
+    padding: 8px 18px;
+}
+
+.filters a.reset:link, .filters a.reset:visited {
+    color: #666;
+}
+
+.reviews-table th, .reviews-table td {
+    padding: 7px 8px;
+}
+
+.reviews-table td:nth-child(3) {
+    min-width: 120px;
+}
+
+/* Anchor jumps land below the fixed menu and header image */
+.month[id] {
+    scroll-margin-top: 330px;
+}
