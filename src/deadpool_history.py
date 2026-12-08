@@ -6,7 +6,7 @@ season that contains the latest settled month (all time if there is none).
 """
 from urllib.parse import urlencode
 
-from deadpool import month_key, month_label, parse_month_key
+from deadpool import month_key, month_label, month_options, parse_month_key
 
 # key -> (title, default direction, is text)
 STANDINGS_COLUMNS = {
@@ -140,6 +140,12 @@ def build(guesses: dict, results: dict, seasons: list, args) -> dict:
     for p in players.values():
         p["avg_off"] = round(p["total_off"] / p["months"], 2)
 
+    # whoever has the most wins, the fewest total off among them breaking ties
+    most_wins = max((p["wins"] for p in players.values()), default=0)
+    top = [p for p in players.values() if p["wins"] == most_wins and most_wins > 0]
+    fewest_off = min((p["total_off"] for p in top), default=0)
+    leaders = sorted((p["player"] for p in top if p["total_off"] == fewest_off), key=str.lower)
+
     sort, direction = _sort_state(args, "sort", "dir", STANDINGS_COLUMNS, "wins")
     standings = _sorted(
         players.values(),
@@ -178,6 +184,9 @@ def build(guesses: dict, results: dict, seasons: list, args) -> dict:
         "sort_state": {"sort": sort, "dir": direction, "gsort": gsort, "gdir": gdir},
         "players": sorted({g["username"] for month in guesses.values() for g in month}, key=str.lower),
         "standings": standings,
+        "leaders": leaders,
+        "month_options": month_options([*guesses, *results, *(s["start"] for s in seasons), *(s["end"] for s in seasons)]),
+        "leader_wins": most_wins,
         "standings_columns": standings_links,
         "months": month_summaries,
         "guesses": guess_rows,

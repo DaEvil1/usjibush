@@ -131,6 +131,18 @@ def current_month() -> tuple:
     return today.year, today.month
 
 
+def month_options(months=()) -> list:
+    """Months to pick from in a dropdown, newest first: from the earliest of the given
+    months (and at least three years back) to a year ahead."""
+    current = current_month()
+    first = min([(current[0] - 3, 1), *months])
+    ym, last, options = add_months(current, 12), first, []
+    while ym >= last:
+        options.append({"key": month_key(ym), "label": month_label(ym)})
+        ym = add_months(ym, -1)
+    return options
+
+
 def parse_amount(value) -> int:
     try:
         amount = int(str(value).strip())
@@ -286,8 +298,11 @@ class Deadpool:
             awaiting.add(previous)
         settled = sorted((ym for ym in results), reverse=True)[:ADMIN_SETTLED_MONTHS_SHOWN]
         in_progress = [current, add_months(current, 1)]
+        seasons = await self.seasons()
         return {
-            "seasons": await self.seasons(),
+            "seasons": seasons,
+            "month_options": month_options([*guesses, *results,
+                                            *(parse_month_key(s[k]) for s in seasons for k in ("start_key", "end_key"))]),
             "awaiting": [self._month(ym, guesses, results) for ym in sorted(awaiting, reverse=True)],
             "in_progress": [self._month(ym, guesses, results) for ym in in_progress],
             "settled": [self._month(ym, guesses, results) for ym in settled],

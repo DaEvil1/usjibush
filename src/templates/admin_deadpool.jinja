@@ -64,8 +64,12 @@
                 {% for season in seasons %}
                     <form class="inline-form season-row" method="post" action="/admin/deadpool/seasons/{{ season.id }}">
                         <input type="text" name="name" value="{{ season.name }}" required aria-label="Season name">
-                        <label>From <input type="month" name="start" value="{{ season.start_key }}" required></label>
-                        <label>to <input type="month" name="end" value="{{ season.end_key }}" required></label>
+                        <label>From <select name="start" required>
+                            {% for o in month_options %}<option value="{{ o.key }}" {{ 'selected' if o.key == season.start_key }}>{{ o.label }}</option>{% endfor %}
+                        </select></label>
+                        <label>to <select name="end" required>
+                            {% for o in month_options %}<option value="{{ o.key }}" {{ 'selected' if o.key == season.end_key }}>{{ o.label }}</option>{% endfor %}
+                        </select></label>
                         <button type="submit" name="action" value="save" class="admin_button">Save</button>
                         <button type="submit" name="action" value="delete" class="cancel_button"
                                 onclick="return confirm('Delete the season {{ season.name }}? Guesses and results are kept.')">Delete</button>
@@ -76,8 +80,12 @@
                 <h3 class="subheading">New season</h3>
                 <form class="inline-form season-row" method="post" action="/admin/deadpool/seasons">
                     <input type="text" name="name" placeholder="e.g. 2026" required aria-label="New season name">
-                    <label>From <input type="month" name="start" required></label>
-                    <label>to <input type="month" name="end" required></label>
+                    <label>From <select name="start" required><option value="" selected disabled>Pick a month</option>
+                            {% for o in month_options %}<option value="{{ o.key }}" {{ 'selected' if o.key == none }}>{{ o.label }}</option>{% endfor %}
+                        </select></label>
+                    <label>to <select name="end" required><option value="" selected disabled>Pick a month</option>
+                            {% for o in month_options %}<option value="{{ o.key }}" {{ 'selected' if o.key == none }}>{{ o.label }}</option>{% endfor %}
+                        </select></label>
                     <button type="submit" class="admin_button">Add season</button>
                 </form>
             </section>
