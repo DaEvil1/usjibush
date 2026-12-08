@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 
 import os, psycopg, asyncio, datetime
 
-import db_adapter, util, sessions, review_overview, deadpool as deadpool_module
+import db_adapter, util, sessions, review_overview, deadpool_history, deadpool as deadpool_module
 
 # Load environment variables
 current_dir = os.path.dirname(os.path.realpath(__file__))
@@ -129,6 +129,16 @@ async def deadpool_post(request: Request):
         return await render_deadpool(user, error=str(e), status=400)
     return redirect(f"/deadpool?saved={deadpool_module.month_key(ym)}")
 
+@app.route("/deadpool/history", methods=["GET"])
+async def deadpool_history_page(request: Request):
+    user = current_user(request)
+    if not user:
+        return redirect("/")
+    guesses, results = await app.ctx.deadpool.load()
+    seasons = await app.ctx.deadpool.seasons()
+    page = deadpool_history.build(guesses, results, seasons, request.args)
+    return render_template("deadpool_history.jinja", user=user, **page)
+
 async def admin_user(request: Request):
     user = current_user(request)
     if not user or not await app.ctx.util.is_admin(user.username):
@@ -153,6 +163,8 @@ async def admin_deadpool(request: Request):
             message = f"Saved {deadpool_module.month_label(deadpool_module.parse_month_key(saved))}."
         except ValueError:
             pass
+    if request.args.get("season_saved"):
+        message = "Seasons saved."
     return await render_admin_deadpool(user, message=message, saved=saved)
 
 @app.route("/admin/deadpool/result", methods=["POST"])
@@ -178,6 +190,33 @@ async def admin_deadpool_winners(request: Request):
         return await render_admin_deadpool(user, error=str(e), status=400)
     key = deadpool_module.month_key(ym)
     return redirect(f"/admin/deadpool?saved={key}#month-{key}")
+
+@app.route("/admin/deadpool/seasons", methods=["POST"])
+async def admin_deadpool_season_add(request: Request):
+    user = await admin_user(request)
+    if not user:
+        return redirect("/")
+    try:
+        await app.ctx.deadpool.save_season(None, request.form.get("name"), request.form.get("start"),
+                                           request.form.get("end"))
+    except ValueError as e:
+        return await render_admin_deadpool(user, error=str(e), status=400)
+    return redirect("/admin/deadpool?season_saved=1#seasons")
+
+@app.route("/admin/deadpool/seasons/<season_id:int>", methods=["POST"])
+async def admin_deadpool_season_edit(request: Request, season_id: int):
+    user = await admin_user(request)
+    if not user:
+        return redirect("/")
+    try:
+        if request.form.get("action") == "delete":
+            await app.ctx.deadpool.delete_season(season_id)
+        else:
+            await app.ctx.deadpool.save_season(season_id, request.form.get("name"), request.form.get("start"),
+                                               request.form.get("end"))
+    except ValueError as e:
+        return await render_admin_deadpool(user, error=str(e), status=400)
+    return redirect("/admin/deadpool?season_saved=1#seasons")
 
 @app.route("/review_burger", methods=["GET"])
 async def review_burger_get(request: Request):

@@ -95,35 +95,51 @@ def test_invalid_amount_is_rejected(login, db, amount, message):
     assert db.execute("SELECT count(*) FROM deadpool").fetchone()[0] == 0
 
 
-@pytest.mark.parametrize("month", [_key(_shift(2)), _key(_shift(-5)), "2020-01", "garbage", "2026-13"])
+@pytest.mark.parametrize("month", [_key(_shift(2)), _key(CURRENT), _key(_shift(-2)), "2020-01", "garbage", "2026-13"])
 def test_guess_outside_the_allowed_months_is_rejected(login, db, month):
     resp = login().post("/deadpool", data={"month": month, "amount": "3"})
     assert resp.status_code == 400
     assert db.execute("SELECT count(*) FROM deadpool").fetchone()[0] == 0
 
 
-def test_late_months_are_offered(login, db):
-    _result(db, _shift(-2), 4)
+def test_late_guess_offered_only_for_previous_month(login, db):
     page = login().get("/deadpool").text
-    assert "Missed a month?" in page
-    for n in (0, -1, -3):
-        assert f'<option value="{_key(_shift(n))}">{_label(_shift(n))}' in page
-    assert f'value="{_key(_shift(-2))}"' not in page  # has a result
-    assert f'value="{_key(_shift(-4))}"' not in page  # too far back
+    assert f"Missed {_label(PREVIOUS)}?" in page
+    assert f'<input type="hidden" name="month" value="{_key(PREVIOUS)}">' in page
+    for n in (0, -2, -3):
+        assert f'value="{_key(_shift(n))}"' not in page
 
 
-def test_late_guess_is_stored_and_marked_late(login, db):
+def test_late_guess_is_stored_and_marked_late_and_offered_once(login, db):
     c = login("alice")
     resp = c.post("/deadpool", data={"month": _key(PREVIOUS), "amount": "5"})
     assert resp.status_code == 302
-    assert db.execute("SELECT month, year, amount FROM deadpool").fetchall() == [(_name(PREVIOUS), PREVIOUS[0], 5)]
-    assert f"{_label(PREVIOUS)} (your guess: 5, late)" in c.get("/deadpool").text
+    rows = db.execute("SELECT month, year, amount, submitted_at >= %s FROM deadpool", (_first_day(PREVIOUS),)).fetchall()
+    assert rows == [(_name(PREVIOUS), PREVIOUS[0], 5, True)]
+    page = c.get("/deadpool").text
+    assert "Missed " not in page
+    again = c.post("/deadpool", data={"month": _key(PREVIOUS), "amount": "6"})
+    assert again.status_code == 400
+    assert "You already have a guess" in again.text
+    assert db.execute("SELECT amount FROM deadpool").fetchall() == [(5,)]
+
+
+def test_no_late_guess_when_already_guessed_on_time(login, db):
+    c = login("alice")
+    _guess(db, PREVIOUS, "alice", 4)
+    assert "Missed " not in c.get("/deadpool").text
+    resp = c.post("/deadpool", data={"month": _key(PREVIOUS), "amount": "6"})
+    assert resp.status_code == 400
+    assert db.execute("SELECT amount FROM deadpool").fetchall() == [(4,)]
 
 
 def test_no_guess_once_a_month_has_a_result(login, db):
     _result(db, PREVIOUS, 4)
-    resp = login().post("/deadpool", data={"month": _key(PREVIOUS), "amount": "5"})
+    c = login()
+    assert "Missed " not in c.get("/deadpool").text
+    resp = c.post("/deadpool", data={"month": _key(PREVIOUS), "amount": "5"})
     assert resp.status_code == 400
+    assert "already has a result" in resp.text
     assert db.execute("SELECT count(*) FROM deadpool").fetchone()[0] == 0
 
 

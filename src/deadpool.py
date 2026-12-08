@@ -6,15 +6,18 @@ Months are stored as an English month name plus a year. In Python a month is a
 Rules:
 - The normal guess is for next month. A guess counts as late when it was
   (last) submitted after its month began.
-- Late guesses can be added for the current month and the LATE_GUESS_MONTHS
-  months before it, as long as the month has no result yet.
+- A player who missed last month can add one late guess for it, as long as they
+  have no guess for it yet and it has no result. Late guesses can't be changed.
 - When the admin saves a result, the suggested winners are the on-time guesses
   closest to it (ties share the win); if nobody guessed on time, all guesses are
   considered. The admin can then tick or untick winners freely.
+- Seasons are named ranges of months (e.g. January-December, or December of the
+  year before to November) that the history page sums up.
 """
 import calendar, datetime
 
-LATE_GUESS_MONTHS = 3
+import psycopg
+
 SETTLED_MONTHS_SHOWN = 12
 ADMIN_SETTLED_MONTHS_SHOWN = 6
 
@@ -71,6 +74,28 @@ UPDATE deadpool SET is_winner = (id = ANY(%(ids)s))
 WHERE month = %(month)s AND year = %(year)s
 """
 
+
+LIST_SEASONS_SQL = """
+SELECT id, name, start_year, start_month, end_year, end_month
+FROM deadpool_season
+ORDER BY start_year DESC, start_month DESC, name
+"""
+
+ADD_SEASON_SQL = """
+INSERT INTO deadpool_season (name, start_year, start_month, end_year, end_month)
+VALUES (%(name)s, %(start_year)s, %(start_month)s, %(end_year)s, %(end_month)s)
+"""
+
+UPDATE_SEASON_SQL = """
+UPDATE deadpool_season
+SET name = %(name)s, start_year = %(start_year)s, start_month = %(start_month)s,
+    end_year = %(end_year)s, end_month = %(end_month)s
+WHERE id = %(id)s
+"""
+
+DELETE_SEASON_SQL = """
+DELETE FROM deadpool_season WHERE id = %(id)s
+"""
 
 # --- months -------------------------------------------------------------------
 
@@ -138,6 +163,10 @@ class Deadpool:
         results = {(r["year"], r["month_number"]): r["amount"] for r in await self.db.fetchall(ALL_RESULTS_SQL)}
         return guesses, results
 
+    async def load(self):
+        """(guesses by month, results by month) for the history page."""
+        return await self._load()
+
     def _month(self, ym, guesses, results) -> dict:
         month_guesses = guesses.get(ym, [])
         result = results.get(ym)
@@ -160,45 +189,91 @@ class Deadpool:
 
     # --- players ---------------------------------------------------------------
 
-    def late_window(self, results: dict) -> list:
-        current = current_month()
-        months = [add_months(current, -n) for n in range(0, LATE_GUESS_MONTHS + 1)]
-        return [ym for ym in months if ym not in results]
+    @staticmethod
+    def _own_guess(guesses, ym, username):
+        return next((g for g in guesses.get(ym, []) if g["username"] == username), None)
+
+    def _late_month_open(self, guesses, results, username) -> bool:
+        previous = add_months(current_month(), -1)
+        return previous not in results and self._own_guess(guesses, previous, username) is None
 
     async def player_page(self, username: str) -> dict:
         guesses, results = await self._load()
         current = current_month()
         next_month = add_months(current, 1)
-
-        def own_guess(ym):
-            return next((g for g in guesses.get(ym, []) if g["username"] == username), None)
-
-        late_months = [
-            {"key": month_key(ym), "label": month_label(ym), "guess": own_guess(ym)}
-            for ym in self.late_window(results)
-        ]
+        previous = add_months(current, -1)
         settled = sorted((ym for ym in results if ym < current), reverse=True)[:SETTLED_MONTHS_SHOWN]
         return {
             "next_month": {"key": month_key(next_month), "label": month_label(next_month),
-                           "name": month_name(next_month), "guess": own_guess(next_month)},
-            "late_months": late_months,
+                           "name": month_name(next_month), "guess": self._own_guess(guesses, next_month, username)},
+            "late_month": ({"key": month_key(previous), "label": month_label(previous)}
+                           if self._late_month_open(guesses, results, username) else None),
             "settled_months": [self._month(ym, guesses, results) for ym in settled],
         }
 
     async def submit_guess(self, username: str, key, amount) -> tuple:
         amount = parse_amount(amount)
         ym = parse_month_key(key)
-        _, results = await self._load()
-        allowed = [add_months(current_month(), 1)] + self.late_window(results)
-        if ym not in allowed:
-            raise ValueError(f"You can't guess for {month_label(ym)} (any more)")
+        guesses, results = await self._load()
+        current = current_month()
         params = {"username": username, "month": month_name(ym), "year": ym[0], "amount": amount}
-        existing = await self.db.fetchone(FIND_GUESS_SQL, params)
-        if existing:
-            await self.db.execute(UPDATE_GUESS_SQL, {**params, "id": existing[0]["id"]})
-        else:
-            await self.db.execute(ADD_GUESS_SQL, params)
+        if ym == add_months(current, 1):
+            existing = await self.db.fetchone(FIND_GUESS_SQL, params)
+            if existing:
+                await self.db.execute(UPDATE_GUESS_SQL, {**params, "id": existing[0]["id"]})
+            else:
+                await self.db.execute(ADD_GUESS_SQL, params)
+            return ym
+        if ym != add_months(current, -1):
+            raise ValueError(f"You can't guess for {month_label(ym)}")
+        if ym in results:
+            raise ValueError(f"{month_label(ym)} already has a result")
+        if self._own_guess(guesses, ym, username):
+            raise ValueError(f"You already have a guess for {month_label(ym)}")
+        await self.db.execute(ADD_GUESS_SQL, params)
         return ym
+
+    # --- seasons ---------------------------------------------------------------
+
+    async def seasons(self) -> list:
+        rows = await self.db.fetchall(LIST_SEASONS_SQL)
+        seasons = []
+        for r in rows:
+            start, end = (r["start_year"], r["start_month"]), (r["end_year"], r["end_month"])
+            seasons.append({
+                "id": r["id"],
+                "name": r["name"],
+                "start": start,
+                "end": end,
+                "start_key": month_key(start),
+                "end_key": month_key(end),
+                "label": f"{r['name']} ({month_label(start)} – {month_label(end)})",
+            })
+        return seasons
+
+    @staticmethod
+    def _season_params(name, start_key, end_key) -> dict:
+        name = (name or "").strip()
+        if not name:
+            raise ValueError("The season needs a name")
+        start, end = parse_month_key(start_key), parse_month_key(end_key)
+        if end < start:
+            raise ValueError("The season can't end before it starts")
+        return {"name": name, "start_year": start[0], "start_month": start[1],
+                "end_year": end[0], "end_month": end[1]}
+
+    async def save_season(self, season_id, name, start_key, end_key) -> None:
+        params = self._season_params(name, start_key, end_key)
+        try:
+            if season_id is None:
+                await self.db.execute(ADD_SEASON_SQL, params)
+            else:
+                await self.db.execute(UPDATE_SEASON_SQL, {**params, "id": season_id})
+        except psycopg.errors.UniqueViolation:
+            raise ValueError(f"There is already a season called {params['name']}")
+
+    async def delete_season(self, season_id: int) -> None:
+        await self.db.execute(DELETE_SEASON_SQL, {"id": season_id})
 
     # --- admin -----------------------------------------------------------------
 
@@ -212,6 +287,7 @@ class Deadpool:
         settled = sorted((ym for ym in results), reverse=True)[:ADMIN_SETTLED_MONTHS_SHOWN]
         in_progress = [current, add_months(current, 1)]
         return {
+            "seasons": await self.seasons(),
             "awaiting": [self._month(ym, guesses, results) for ym in sorted(awaiting, reverse=True)],
             "in_progress": [self._month(ym, guesses, results) for ym in in_progress],
             "settled": [self._month(ym, guesses, results) for ym in settled],

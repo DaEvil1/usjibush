@@ -64,7 +64,7 @@ def db(base_url):
         host=DB_ENV["DB_HOST"], port=DB_ENV["DB_PORT"], dbname=DB_ENV["DB_USER"],
         autocommit=True,
     )
-    conn.execute('TRUNCATE "user", deadpool, deadpool_result, burger_review, approved_user_email '
+    conn.execute('TRUNCATE "user", deadpool, deadpool_result, deadpool_season, burger_review, approved_user_email '
                  "RESTART IDENTITY CASCADE")
     yield conn
     conn.close()
