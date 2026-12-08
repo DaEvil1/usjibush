@@ -14,3 +14,7 @@ DB_USER=test DB_PASSWORD=test DB_PORT=55432 pytest
 Known bugs are marked `xfail` with the reason; once one is fixed its test passes,
 and pytest then fails until the marker is removed. CI (`.github/workflows/ci.yml`)
 builds the client bundle and runs the tests on every push and pull request.
+
+## Deploying
+
+See [docs/deploy.md](docs/deploy.md).
