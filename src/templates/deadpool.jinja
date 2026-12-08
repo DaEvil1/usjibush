@@ -42,8 +42,15 @@
                 </section>
             {% endif %}
 
+            <a class="big-link" href="/deadpool/history">
+                <img src="/static/img/bernt-trophy.svg" alt="">
+                <span><strong>Standings and all results</strong>
+                    <span class="sub">Who's winning the season, every month and every guess</span></span>
+                <span class="arrow">&rarr;</span>
+            </a>
+
             <section class="card">
-                <h2>Results <a class="card-link" href="/deadpool/history">All results and standings &rarr;</a></h2>
+                <h2>Results</h2>
                 {% for m in settled_months %}
                     <div class="month">
                         <h3>{{ m.label }} <span class="result">Result: {{ m.result }}</span></h3>
@@ -53,7 +60,7 @@
                                 <tbody>
                                 {% for g in m.guesses %}
                                     <tr class="{{ 'winner' if g.is_winner }}">
-                                        <td>{% if g.is_winner %}<strong>{{ g.username }}</strong> &#127942;{% else %}{{ g.username }}{% endif %}</td>
+                                        <td>{% if g.is_winner %}<strong>{{ g.username }}</strong> <img class="trophy" src="/static/img/bernt-trophy.svg" alt="Winner" title="Winner">{% else %}{{ g.username }}{% endif %}</td>
                                         <td class="num">{{ g.amount }}</td>
                                         <td class="num">{{ g.difference }}</td>
                                         <td>{% if g.late %}<span class="badge late">late</span>{% endif %}</td>

@@ -1,6 +1,11 @@
 :root {
-    --background-color: #f2f2f2;
-    --container-background-color: #fff;
+    --background-color: #f3e3c3;
+    --container-background-color: #fffaf0;
+    --ink: #3a2416;
+    --rust: #c4572b;
+    --gold: #f2c230;
+    --cream: #fbf1dc;
+    --green-link: #1d7a0c;
     --box-shadow-color: rgba(0, 0, 0, 0.1);
     --input-border-color: #ccc;
     --button-background-color: #4CAF50;
@@ -558,12 +563,6 @@ a:visited {
     margin-top: 10px;
 }
 
-.filters input[type="month"] {
-    padding: 7px 8px;
-    border: 1px solid var(--input-border-color);
-    border-radius: 4px;
-}
-
 .data-table tr.highlight {
     background-color: #eef3ff;
 }
@@ -579,13 +578,197 @@ a:visited {
     padding: 8px 10px;
 }
 
-.season-row input[type="month"] {
-    padding: 7px 8px;
-    border: 1px solid var(--input-border-color);
-    border-radius: 4px;
-}
-
 .season-row .cancel_button {
     width: auto;
     padding: 8px 16px;
+}
+
+/* --- Personality: warm bar colours, chunky outlines, Bernt ------------- */
+
+body {
+    background-image: radial-gradient(rgba(196, 87, 43, 0.18) 1.5px, transparent 1.6px);
+    background-size: 22px 22px;
+}
+
+.card {
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    box-shadow: 4px 4px 0 var(--ink);
+}
+
+.card h2, .range-title {
+    font-family: "Trebuchet MS", Arial, sans-serif;
+    color: var(--ink);
+}
+
+.card > h2:first-child {
+    display: inline-block;
+    padding: 0 4px;
+    margin-left: -4px;
+    background: linear-gradient(transparent 58%, rgba(242, 194, 48, 0.75) 58%);
+}
+
+.month {
+    border-top: 2px dashed #e2cfac;
+}
+
+.month h3 {
+    color: var(--rust);
+}
+
+.hint {
+    color: #7a6650;
+}
+
+.card h2 .card-link, a.plain-link:link, a.plain-link:visited,
+.data-table td a:link, .data-table td a:visited,
+.filters a.reset:link, .filters a.reset:visited {
+    color: var(--green-link);
+    text-decoration: underline dotted;
+}
+
+.card button, .card .admin_button, .card .cancel_button {
+    border: 2px solid var(--ink);
+    box-shadow: 2px 2px 0 var(--ink);
+    font-weight: bold;
+}
+
+.card button:active {
+    transform: translate(2px, 2px);
+    box-shadow: none;
+}
+
+.card input[type="text"], .card input[type="number"], .card select {
+    border: 2px solid #c9b08a;
+    background-color: #fffdf7;
+}
+
+.data-table {
+    border: 2px solid var(--ink);
+}
+
+.data-table th, .data-table td {
+    border-bottom: 1px dashed #dcc7a3;
+}
+
+.data-table th {
+    background-color: var(--rust);
+    color: var(--cream);
+    border-bottom: 2px solid var(--ink);
+}
+
+.data-table th a:link, .data-table th a:visited {
+    color: var(--cream);
+}
+
+.data-table th.active a:link, .data-table th.active a:visited {
+    color: #ffe066;
+}
+
+.data-table tbody tr:nth-child(even) {
+    background-color: var(--cream);
+}
+
+.data-table tbody tr:hover {
+    background-color: #ffe9bd;
+}
+
+.data-table tr.winner, .data-table tbody tr.winner:nth-child(even) {
+    background-color: #fff0a8;
+}
+
+.data-table tr.highlight, .data-table tbody tr.highlight:nth-child(even) {
+    background-color: #dcf2cf;
+}
+
+.badge {
+    border: 1.5px solid currentColor;
+    border-radius: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-size: 0.68rem;
+    transform: rotate(-4deg);
+}
+
+.badge.late {
+    background-color: #ffe0b2;
+    color: #a34000;
+}
+
+.score {
+    border: 1.5px solid currentColor;
+}
+
+img.trophy {
+    width: 26px;
+    height: 26px;
+    vertical-align: middle;
+    margin-left: 2px;
+}
+
+.leader-banner {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 4px 0 14px;
+    padding: 8px 14px;
+    background-color: #fff3c4;
+    border: 2px dashed #c99a1a;
+    border-radius: 6px;
+}
+
+.leader-banner img.bernt {
+    width: 76px;
+    height: 76px;
+    flex: none;
+    transform: rotate(-5deg);
+}
+
+.leader-banner p {
+    font-size: 1.05rem;
+    line-height: 1.4;
+}
+
+a.big-link:link, a.big-link:visited {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 16px 0;
+    padding: 10px 18px;
+    color: var(--ink);
+    background-color: var(--gold);
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    box-shadow: 4px 4px 0 var(--ink);
+    font-family: "Trebuchet MS", Arial, sans-serif;
+    font-size: 1.2rem;
+}
+
+a.big-link:hover {
+    background-color: #ffd65c;
+}
+
+a.big-link:active {
+    transform: translate(3px, 3px);
+    box-shadow: 1px 1px 0 var(--ink);
+}
+
+a.big-link img {
+    width: 56px;
+    height: 56px;
+    flex: none;
+    transform: rotate(-6deg);
+}
+
+a.big-link .sub {
+    display: block;
+    font-size: 0.85rem;
+    font-family: Arial, sans-serif;
+    color: #5b4636;
+}
+
+a.big-link .arrow {
+    margin-left: auto;
+    font-size: 1.6rem;
+    font-weight: bold;
 }

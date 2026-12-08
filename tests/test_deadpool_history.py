@@ -219,3 +219,53 @@ def test_only_admins_manage_seasons(login, db):
     season_id = db.execute("SELECT id FROM deadpool_season").fetchone()[0]
     bob.post(f"/admin/deadpool/seasons/{season_id}", data={"action": "delete"})
     assert _seasons(db) == [("2025", 2025, 1, 2025, 12)]
+
+
+
+def _text(html):
+    return re.sub(r"\s+", " ", html)
+
+
+def test_leader_banner(history):
+    c, _ = history
+    page = _text(c.get("/deadpool/history").text)
+    # 2025: alice won January and December, bob and carl one month each
+    assert "<strong>alice</strong> is on top with 2 wins." in page
+    assert 'src="/static/img/bernt-trophy.svg"' in page
+
+
+def test_leader_banner_ties_go_to_the_closest(history):
+    c, _ = history
+    # November-December 2025: carl and alice one win each; carl was 1 off in total, alice 2
+    page = _text(c.get("/deadpool/history?from=2025-11&to=2025-12").text)
+    assert "<strong>carl</strong> is on top with 1 win." in page
+
+
+def test_no_leader_banner_without_winners(login):
+    assert "is on top" not in login().get("/deadpool/history").text
+
+
+def test_winners_get_the_bernt_trophy(history):
+    c, _ = history
+    guesses = _section(c.get("/deadpool/history").text, "<h2>All guesses", "</table>")
+    assert guesses.count('class="trophy"') == 4
+    assert "&#127942;" not in guesses
+    assert 'class="trophy"' in c.get("/deadpool").text
+
+
+def test_history_months_are_picked_from_dropdowns(history):
+    c, _ = history
+    page = c.get("/deadpool/history?from=2024-12&to=2025-06").text
+    assert 'type="month"' not in page
+    assert '<option value="2024-12" selected>December 2024</option>' in page
+    assert '<option value="2025-06" selected>June 2025</option>' in page
+
+
+def test_admin_season_months_are_dropdowns_reaching_back_to_old_seasons(login, db):
+    _add_season(db, "Old", (2019, 12), (2020, 11))
+    page = login("alice", admin=True).get("/admin/deadpool").text
+    seasons = _section(page, 'id="seasons"', "</section>")
+    assert 'type="month"' not in seasons
+    assert '<option value="2019-12" selected>December 2019</option>' in seasons
+    assert '<option value="2020-11" selected>November 2020</option>' in seasons
+    assert seasons.count("Pick a month") == 2

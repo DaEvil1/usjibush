@@ -23,11 +23,15 @@
                     </div>
                     <div class="filter">
                         <label for="h-from">Or from</label>
-                        <input type="month" id="h-from" name="from" value="{{ filters['from'] or '' }}">
+                        <select name="from" id="h-from"><option value="">–</option>
+                            {% for o in month_options %}<option value="{{ o.key }}" {{ 'selected' if o.key == filters['from'] }}>{{ o.label }}</option>{% endfor %}
+                        </select>
                     </div>
                     <div class="filter">
                         <label for="h-to">to</label>
-                        <input type="month" id="h-to" name="to" value="{{ filters['to'] or '' }}">
+                        <select name="to" id="h-to"><option value="">–</option>
+                            {% for o in month_options %}<option value="{{ o.key }}" {{ 'selected' if o.key == filters['to'] }}>{{ o.label }}</option>{% endfor %}
+                        </select>
                     </div>
                     <div class="filter">
                         <label for="h-player">Player (guesses list)</label>
@@ -52,6 +56,14 @@
 
             <section class="card">
                 <h2>Standings</h2>
+                {% if leaders %}
+                    <div class="leader-banner">
+                        <img class="bernt" src="/static/img/bernt-trophy.svg" alt="">
+                        <p><strong>{{ leaders|join(' and ') }}</strong> {{ 'is' if leaders|length == 1 else 'are' }} on top
+                            with {{ leader_wins }} win{{ '' if leader_wins == 1 else 's' }}.<br>
+                            <span class="hint">Bernt is keeping the trophy warm.</span></p>
+                    </div>
+                {% endif %}
                 {% if standings %}
                     {% set columns = standings_columns %}
                     <div class="table-scroll">
@@ -130,7 +142,7 @@
                                         <td class="num">{{ g.guess }}</td>
                                         <td class="num">{{ g.result }}</td>
                                         <td class="num">{{ g.off }}</td>
-                                        <td>{% if g.winner %}&#127942;{% endif %}</td>
+                                        <td>{% if g.winner %}<img class="trophy" src="/static/img/bernt-trophy.svg" alt="Winner" title="Winner">{% endif %}</td>
                                         <td>{% if g.late %}<span class="badge late">late</span>{% endif %}</td>
                                     </tr>
                                 {% endfor %}
