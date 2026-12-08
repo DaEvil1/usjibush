@@ -89,3 +89,37 @@ def test_admin_updates_result_and_winner_is_marked(login, make_user, db):
     assert "<strong>alice: 4</strong>" in page
     assert "bob: 9" in page and "<strong>bob" not in page
     assert 'value="3"' in page  # admin form shows the stored result
+
+
+def _guess(db, month, year, user, amount):
+    db.execute("INSERT INTO deadpool (month, year, user_id, amount) "
+               'VALUES (%s, %s, (SELECT id FROM "user" WHERE username = %s), %s)', (month, year, user, amount))
+
+
+def _winners(db):
+    return sorted(r[0] for r in db.execute(
+        'SELECT u.username FROM deadpool d JOIN "user" u ON u.id = d.user_id WHERE d.is_winner'))
+
+
+def test_closest_guess_wins_not_lowest(login, make_user, db):
+    month, year = _previous_month()
+    admin = login("alice", admin=True)
+    make_user("bob")
+    make_user("carl")
+    for user, amount in [("alice", 2), ("bob", 9), ("carl", 14)]:
+        _guess(db, month, year, user, amount)
+    admin.post("/deadpool_result", data={"amount": "10"})
+    assert _winners(db) == ["bob"]
+
+
+def test_tied_guesses_both_win_and_changed_result_moves_winner(login, make_user, db):
+    month, year = _previous_month()
+    admin = login("alice", admin=True)
+    make_user("bob")
+    make_user("carl")
+    for user, amount in [("alice", 8), ("bob", 12), ("carl", 20)]:
+        _guess(db, month, year, user, amount)
+    admin.post("/deadpool_result", data={"amount": "10"})
+    assert _winners(db) == ["alice", "bob"]
+    admin.post("/deadpool_result", data={"amount": "19"})
+    assert _winners(db) == ["carl"]

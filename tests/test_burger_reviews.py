@@ -134,3 +134,13 @@ def test_single_review_page_unknown_id(login):
 def test_single_review_page_requires_login(client, db):
     resp = client.get("/burger_review/1")
     assert resp.status_code == 302 and resp.headers["location"] == "/"
+
+
+def test_overall_rating_shown(login, db):
+    c = login("alice")
+    _submit(c)  # (4+5+4+3+5+4+3+1) / 8
+    _submit(login("bob"), location="1", fries_rating="")  # (4+5+4+5+4+3+1) / 7, fries not counted
+    page = c.get("/burger_reviews").text
+    assert "<strong>Overall Rating:</strong> 3.63/5" in page
+    assert "<strong>Overall Rating:</strong> 3.71/5" in page
+    assert "<strong>Fries Rating:</strong> Not rated" in page

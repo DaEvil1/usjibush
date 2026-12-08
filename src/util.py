@@ -48,7 +48,7 @@ class Util:
     async def get_burger_reviews(self, username: str, burger_location_id: int) -> dict:
         burger_review: list = await self.db_adapter.fetchall(sql_templates.GET_BURGER_REVIEW_SQL, {"username": username, "burger_location_id": burger_location_id})
         burger_review_dict = {
-            id: None,
+            "id": None,
             "burger_location_id": burger_location_id,
             "bun_rating": None,
             "bun_remarks": "",

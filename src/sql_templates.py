@@ -94,7 +94,18 @@ GET_BURGER_REVIEW_SQL = """
 SELECT * FROM burger_review WHERE user_id = (SELECT id FROM "user" WHERE username = %(username)s) AND burger_location_id = %(burger_location_id)s
 """
 
-GET_ALL_BURGER_REVIEWS_SQL = """
+# Same formula as recalculateOverallRating() in client/js/review_burger.js:
+# the average of all ratings, where fries only count when they were rated.
+_OVERALL_RATING_EXPR = """
+ROUND(
+    (br.bun_rating + br.patty_rating + br.toppings_rating + COALESCE(br.fries_rating, 0)
+     + br.taste_total_rating + br.location_rating + br.value_rating + br.x_factor_rating)::numeric
+    / (7 + CASE WHEN br.fries_rating IS NULL THEN 0 ELSE 1 END),
+    2
+)::float
+"""
+
+GET_ALL_BURGER_REVIEWS_SQL = f"""
 SELECT 
 br.id,
 u.username,
@@ -117,14 +128,15 @@ br.value_rating,
 br.value_remarks,
 br.x_factor_rating,
 br.x_factor_remarks,
-br.overall_remarks
+br.overall_remarks,
+{_OVERALL_RATING_EXPR} AS overall_rating
 FROM burger_review br
 JOIN "user" u ON br.user_id = u.id
 JOIN burger_location bl ON br.burger_location_id = bl.id
 ORDER BY br.date DESC, u.username
 """
 
-GET_BURGER_REVIEW_BY_ID_SQL = """
+GET_BURGER_REVIEW_BY_ID_SQL = f"""
 SELECT 
 br.id,
 u.username,
@@ -147,7 +159,8 @@ br.value_rating,
 br.value_remarks,
 br.x_factor_rating,
 br.x_factor_remarks,
-br.overall_remarks
+br.overall_remarks,
+{_OVERALL_RATING_EXPR} AS overall_rating
 FROM burger_review br
 JOIN "user" u ON br.user_id = u.id
 JOIN burger_location bl ON br.burger_location_id = bl.id
@@ -236,11 +249,14 @@ where u.username = %(username)s
 
 SET_DEADPOOL_WINNERS_PREVIOUS_MONTH_SQL = """
 UPDATE deadpool d
-SET is_winner = true
+SET is_winner = (abs(d.amount - dr.amount) = (
+    SELECT min(abs(d2.amount - dr.amount))
+    FROM deadpool d2
+    WHERE d2.month = dr.month AND d2.year = dr.year
+))
 FROM deadpool_result dr
 WHERE d.month = dr.month
 AND d.year = dr.year
-AND d.amount = (select min(amount) from deadpool where month = dr.month and year = dr.year)
 AND dr.month = (select "month" from get_previous_month_and_year())
 AND dr.year = (select "year" from get_previous_month_and_year())
 """
