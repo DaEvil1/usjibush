@@ -1,11 +1,11 @@
 :root {
-    --background-color: #f3e3c3;
-    --container-background-color: #fffaf0;
-    --ink: #3a2416;
-    --rust: #c4572b;
-    --gold: #f2c230;
-    --cream: #fbf1dc;
-    --green-link: #1d7a0c;
+    --background-color: #e9b54f;
+    --container-background-color: #fffdf0;
+    --ink: #2b1a10;
+    --rust: #d23c0a;
+    --gold: #ffd000;
+    --cream: #fff0bf;
+    --green-link: #138a00;
     --box-shadow-color: rgba(0, 0, 0, 0.1);
     --input-border-color: #ccc;
     --button-background-color: #4CAF50;
@@ -583,86 +583,78 @@ a:visited {
     padding: 8px 16px;
 }
 
-/* --- Personality: warm bar colours, chunky outlines, Bernt ------------- */
+/* --- Personality: bar colours, plain outlines, Bernt ------------------- */
 
 body {
-    background-image: radial-gradient(rgba(196, 87, 43, 0.18) 1.5px, transparent 1.6px);
-    background-size: 22px 22px;
+    background-image: radial-gradient(rgba(150, 40, 0, 0.28) 1.5px, transparent 1.6px);
+    background-size: 20px 20px;
 }
 
 .card {
-    border: 2px solid var(--ink);
-    border-radius: 6px;
-    box-shadow: 4px 4px 0 var(--ink);
+    border: 1px solid var(--ink);
+    border-radius: 4px;
+    box-shadow: none;
 }
 
 .card h2, .range-title {
     font-family: "Trebuchet MS", Arial, sans-serif;
-    color: var(--ink);
-}
-
-.card > h2:first-child {
-    display: inline-block;
-    padding: 0 4px;
-    margin-left: -4px;
-    background: linear-gradient(transparent 58%, rgba(242, 194, 48, 0.75) 58%);
-}
-
-.month {
-    border-top: 2px dashed #e2cfac;
-}
-
-.month h3 {
     color: var(--rust);
 }
 
+.month {
+    border-top: 2px dashed #e0b866;
+}
+
+.month h3 {
+    color: var(--ink);
+}
+
+.month .result {
+    color: var(--rust);
+    font-weight: bold;
+}
+
 .hint {
-    color: #7a6650;
+    color: #6b5236;
 }
 
 .card h2 .card-link, a.plain-link:link, a.plain-link:visited,
 .data-table td a:link, .data-table td a:visited,
 .filters a.reset:link, .filters a.reset:visited {
     color: var(--green-link);
-    text-decoration: underline dotted;
+    text-decoration: underline;
 }
 
 .card button, .card .admin_button, .card .cancel_button {
-    border: 2px solid var(--ink);
-    box-shadow: 2px 2px 0 var(--ink);
+    border: 1px solid var(--ink);
     font-weight: bold;
 }
 
-.card button:active {
-    transform: translate(2px, 2px);
-    box-shadow: none;
-}
-
 .card input[type="text"], .card input[type="number"], .card select {
-    border: 2px solid #c9b08a;
-    background-color: #fffdf7;
+    border: 1px solid #a8823f;
+    background-color: #ffffff;
 }
 
 .data-table {
-    border: 2px solid var(--ink);
+    border: 1px solid var(--ink);
 }
 
 .data-table th, .data-table td {
-    border-bottom: 1px dashed #dcc7a3;
+    border-bottom: 1px solid #e8cf8f;
 }
 
 .data-table th {
     background-color: var(--rust);
-    color: var(--cream);
-    border-bottom: 2px solid var(--ink);
+    color: #ffffff;
+    border-bottom: 1px solid var(--ink);
 }
 
 .data-table th a:link, .data-table th a:visited {
-    color: var(--cream);
+    color: #ffffff;
 }
 
 .data-table th.active a:link, .data-table th.active a:visited {
-    color: #ffe066;
+    color: var(--gold);
 }
 
 .data-table tbody tr:nth-child(even) {
@@ -670,38 +662,43 @@ body {
 }
 
 .data-table tbody tr:hover {
-    background-color: #ffe9bd;
+    background-color: #ffd27a;
 }
 
 .data-table tr.winner, .data-table tbody tr.winner:nth-child(even) {
-    background-color: #fff0a8;
+    background-color: #ffe31a;
 }
 
 .data-table tr.highlight, .data-table tbody tr.highlight:nth-child(even) {
-    background-color: #dcf2cf;
+    background-color: #a9f28c;
 }
 
 .badge {
-    border: 1.5px solid currentColor;
-    border-radius: 3px;
+    border: 1px solid #9a3a00;
+    border-radius: 2px;
     text-transform: uppercase;
     letter-spacing: 0.5px;
     font-size: 0.68rem;
-    transform: rotate(-4deg);
 }
 
 .badge.late {
-    background-color: #ffe0b2;
-    color: #a34000;
+    background-color: #ff7a00;
+    color: #ffffff;
+}
+
+.badge.suggested {
+    background-color: #2bb400;
+    color: #ffffff;
+    border-color: #1a6b00;
 }
 
 .score {
-    border: 1.5px solid currentColor;
+    border: 1px solid currentColor;
 }
 
 img.trophy {
-    width: 26px;
-    height: 26px;
+    width: 28px;
+    height: 28px;
     vertical-align: middle;
     margin-left: 2px;
 }
@@ -712,16 +709,14 @@ img.trophy {
     gap: 14px;
     margin: 4px 0 14px;
     padding: 8px 14px;
-    background-color: #fff3c4;
-    border: 2px dashed #c99a1a;
-    border-radius: 6px;
+    background-color: #ffe31a;
+    border: 2px dashed var(--rust);
 }
 
 .leader-banner img.bernt {
-    width: 76px;
-    height: 76px;
+    width: 80px;
+    height: 80px;
     flex: none;
-    transform: rotate(-5deg);
 }
 
 .leader-banner p {
@@ -729,42 +724,39 @@ img.trophy {
     line-height: 1.4;
 }
 
+.leader-banner .hint {
+    color: var(--ink);
+}
+
 a.big-link:link, a.big-link:visited {
     display: flex;
     align-items: center;
     gap: 14px;
     margin: 16px 0;
-    padding: 10px 18px;
+    padding: 8px 18px;
     color: var(--ink);
     background-color: var(--gold);
-    border: 2px solid var(--ink);
-    border-radius: 6px;
-    box-shadow: 4px 4px 0 var(--ink);
+    border: 1px solid var(--ink);
+    border-radius: 4px;
     font-family: "Trebuchet MS", Arial, sans-serif;
     font-size: 1.2rem;
 }
 
 a.big-link:hover {
-    background-color: #ffd65c;
-}
-
-a.big-link:active {
-    transform: translate(3px, 3px);
-    box-shadow: 1px 1px 0 var(--ink);
+    background-color: #ffe14d;
 }
 
 a.big-link img {
-    width: 56px;
-    height: 56px;
+    width: 60px;
+    height: 60px;
     flex: none;
-    transform: rotate(-6deg);
 }
 
 a.big-link .sub {
     display: block;
     font-size: 0.85rem;
     font-family: Arial, sans-serif;
-    color: #5b4636;
+    color: #4a3526;
 }
 
 a.big-link .arrow {
