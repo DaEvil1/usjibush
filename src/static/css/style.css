@@ -1,10 +1,10 @@
 :root {
-    --background-color: #e9b54f;
-    --container-background-color: #fffdf0;
-    --ink: #2b1a10;
+    --background-color: #c6c7c2;
+    --container-background-color: #ffffff;
+    --ink: #111111;
     --rust: #d23c0a;
-    --gold: #ffd000;
-    --cream: #fff0bf;
+    --gold: #fff27a;
+    --cream: #efefeb;
     --green-link: #138a00;
     --box-shadow-color: rgba(0, 0, 0, 0.1);
     --input-border-color: #ccc;
@@ -586,13 +586,16 @@ a:visited {
 /* --- Personality: bar colours, plain outlines, Bernt ------------------- */
 
 body {
-    background-image: radial-gradient(rgba(150, 40, 0, 0.28) 1.5px, transparent 1.6px);
-    background-size: 20px 20px;
+    /* raw concrete: a faint grid */
+    background-image:
+        linear-gradient(rgba(0, 0, 0, 0.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.07) 1px, transparent 1px);
+    background-size: 24px 24px;
 }
 
 .card {
     border: 1px solid var(--ink);
-    border-radius: 4px;
+    border-radius: 0;
     box-shadow: none;
 }
 
@@ -602,7 +605,7 @@ body {
 }
 
 .month {
-    border-top: 2px dashed #e0b866;
+    border-top: 2px dashed #b5b5b0;
 }
 
 .month h3 {
@@ -615,7 +618,7 @@ body {
 }
 
 .hint {
-    color: #6b5236;
+    color: #555555;
 }
 
 .card h2 .card-link, a.plain-link:link, a.plain-link:visited,
@@ -631,7 +634,7 @@ body {
 }
 
 .card input[type="text"], .card input[type="number"], .card select {
-    border: 1px solid #a8823f;
+    border: 1px solid #777777;
     background-color: #ffffff;
 }
 
@@ -640,7 +643,7 @@ body {
 }
 
 .data-table th, .data-table td {
-    border-bottom: 1px solid #e8cf8f;
+    border-bottom: 1px solid #d6d6d1;
 }
 
 .data-table th {
@@ -662,11 +665,11 @@ body {
 }
 
 .data-table tbody tr:hover {
-    background-color: #ffd27a;
+    background-color: #ffe9d9;
 }
 
 .data-table tr.winner, .data-table tbody tr.winner:nth-child(even) {
-    background-color: #ffe31a;
+    background-color: var(--gold);
 }
 
 .data-table tr.highlight, .data-table tbody tr.highlight:nth-child(even) {
@@ -709,8 +712,9 @@ img.trophy {
     gap: 14px;
     margin: 4px 0 14px;
     padding: 8px 14px;
-    background-color: #ffe31a;
-    border: 2px dashed var(--rust);
+    background-color: var(--cream);
+    border: 2px solid var(--ink);
+    border-left: 10px solid var(--rust);
 }
 
 .leader-banner img.bernt {
@@ -735,15 +739,16 @@ a.big-link:link, a.big-link:visited {
     margin: 16px 0;
     padding: 8px 18px;
     color: var(--ink);
-    background-color: var(--gold);
-    border: 1px solid var(--ink);
-    border-radius: 4px;
+    background-color: #ffffff;
+    border: 2px solid var(--ink);
+    border-left: 10px solid var(--rust);
+    border-radius: 0;
     font-family: "Trebuchet MS", Arial, sans-serif;
     font-size: 1.2rem;
 }
 
 a.big-link:hover {
-    background-color: #ffe14d;
+    background-color: var(--gold);
 }
 
 a.big-link img {
@@ -756,10 +761,11 @@ a.big-link .sub {
     display: block;
     font-size: 0.85rem;
     font-family: Arial, sans-serif;
-    color: #4a3526;
+    color: #555555;
 }
 
 a.big-link .arrow {
+    color: var(--rust);
     margin-left: auto;
     font-size: 1.6rem;
     font-weight: bold;
