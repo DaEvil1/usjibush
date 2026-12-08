@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% include 'header.jinja' %}
+    <h1>Deadpool history</h1>
+</head>
+<body>
+    <div class="content">
+        <div class="page wide">
+            <p class="admin-link"><a class="plain-link" href="/deadpool">&larr; Back to Deadpool</a></p>
+
+            <section class="card">
+                <form class="filters" method="get" action="/deadpool/history">
+                    <div class="filter">
+                        <label for="h-season">Season</label>
+                        <select id="h-season" name="season">
+                            {% for s in season_options %}
+                                <option value="{{ s.value }}" {{ 'selected' if s.value == selected_season }}>{{ s.label }}</option>
+                            {% endfor %}
+                            <option value="all" {{ 'selected' if selected_season == 'all' }}>All time</option>
+                            {% if selected_season == 'custom' %}<option value="" selected>Custom range</option>{% endif %}
+                        </select>
+                    </div>
+                    <div class="filter">
+                        <label for="h-from">Or from</label>
+                        <input type="month" id="h-from" name="from" value="{{ filters['from'] or '' }}">
+                    </div>
+                    <div class="filter">
+                        <label for="h-to">to</label>
+                        <input type="month" id="h-to" name="to" value="{{ filters['to'] or '' }}">
+                    </div>
+                    <div class="filter">
+                        <label for="h-player">Player (guesses list)</label>
+                        <select id="h-player" name="player">
+                            <option value="">Everyone</option>
+                            {% for p in players %}<option value="{{ p }}" {{ 'selected' if p == filters.player }}>{{ p }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <input type="hidden" name="sort" value="{{ sort_state.sort }}">
+                    <input type="hidden" name="dir" value="{{ sort_state.dir }}">
+                    <input type="hidden" name="gsort" value="{{ sort_state.gsort }}">
+                    <input type="hidden" name="gdir" value="{{ sort_state.gdir }}">
+                    <div class="filter actions">
+                        <button type="submit">Show</button>
+                        {% if is_filtered %}<a class="reset" href="/deadpool/history">Reset</a>{% endif %}
+                    </div>
+                </form>
+                <p class="hint">A month range takes precedence over the season. Only months with a result count.</p>
+                <h2 class="range-title">{{ range_label }}</h2>
+                <p class="hint count">{{ totals.months }} month{{ '' if totals.months == 1 else 's' }} with a result, {{ totals.guesses }} guess{{ '' if totals.guesses == 1 else 'es' }}</p>
+            </section>
+
+            <section class="card">
+                <h2>Standings</h2>
+                {% if standings %}
+                    {% set columns = standings_columns %}
+                    <div class="table-scroll">
+                        <table class="data-table standings">
+                            <thead><tr>
+                                <th class="num">#</th>
+                                {% for c in columns %}
+                                    <th class="{{ 'num' if c.key != 'player' }}{{ ' active' if c.active }}"
+                                        {% if c.active %}aria-sort="{{ 'ascending' if c.direction == 'asc' else 'descending' }}"{% endif %}>
+                                        <a href="{{ c.url }}">{{ c.title }}{% if c.active %} {{ '&#9650;'|safe if c.direction == 'asc' else '&#9660;'|safe }}{% endif %}</a>
+                                    </th>
+                                {% endfor %}
+                            </tr></thead>
+                            <tbody>
+                            {% for p in standings %}
+                                <tr class="{{ 'highlight' if p.player == filters.player }}">
+                                    <td class="num">{{ loop.index }}</td>
+                                    <td>{{ p.player }}</td>
+                                    <td class="num">{{ p.months }}</td>
+                                    <td class="num"><strong>{{ p.wins }}</strong></td>
+                                    <td class="num">{{ p.exact }}</td>
+                                    <td class="num">{{ p.total_off }}</td>
+                                    <td class="num">{{ '%.2f'|format(p.avg_off) }}</td>
+                                    <td class="num">{{ p.late }}</td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="hint">Months: months guessed. Exact: guessed the result exactly. Total/Avg off: how far the
+                        guesses were from the results in total and on average. Ties are ranked by wins, then total off.</p>
+                {% else %}
+                    <p>No results in this range.</p>
+                {% endif %}
+            </section>
+
+            {% if months %}
+                <section class="card">
+                    <h2>Months</h2>
+                    <div class="table-scroll">
+                        <table class="data-table months-table">
+                            <thead><tr><th>Month</th><th class="num">Result</th><th class="num">Guesses</th><th>Winner</th><th class="num">Closest off</th></tr></thead>
+                            <tbody>
+                            {% for m in months %}
+                                <tr>
+                                    <td class="nowrap">{{ m.label }}</td>
+                                    <td class="num">{{ m.result }}</td>
+                                    <td class="num">{{ m.guess_count }}</td>
+                                    <td>{{ m.winners|join(', ') if m.winners else '–' }}</td>
+                                    <td class="num">{{ m.best_off if m.best_off is not none else '–' }}</td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="card">
+                    <h2>All guesses{% if filters.player %} by {{ filters.player }}{% endif %}</h2>
+                    {% if guesses %}
+                        <div class="table-scroll">
+                            <table class="data-table guesses-table">
+                                <thead><tr>
+                                    {% for c in guess_columns %}
+                                        <th class="{{ 'num' if c.key in ['guess', 'result', 'off'] }}{{ ' active' if c.active }}"
+                                            {% if c.active %}aria-sort="{{ 'ascending' if c.direction == 'asc' else 'descending' }}"{% endif %}>
+                                            <a href="{{ c.url }}">{{ c.title }}{% if c.active %} {{ '&#9650;'|safe if c.direction == 'asc' else '&#9660;'|safe }}{% endif %}</a>
+                                        </th>
+                                    {% endfor %}
+                                </tr></thead>
+                                <tbody>
+                                {% for g in guesses %}
+                                    <tr class="{{ 'winner' if g.winner }}">
+                                        <td class="nowrap">{{ g.label }}</td>
+                                        <td>{{ g.player }}</td>
+                                        <td class="num">{{ g.guess }}</td>
+                                        <td class="num">{{ g.result }}</td>
+                                        <td class="num">{{ g.off }}</td>
+                                        <td>{% if g.winner %}&#127942;{% endif %}</td>
+                                        <td>{% if g.late %}<span class="badge late">late</span>{% endif %}</td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p>No guesses by {{ filters.player }} in this range.</p>
+                    {% endif %}
+                </section>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

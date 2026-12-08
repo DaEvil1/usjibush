@@ -1,8 +1,9 @@
 import pytest
 
 PROTECTED_PAGES = ["/profile", "/deadpool", "/review_burger", "/burger_reviews", "/burger_review_submitted",
-                   "/admin/deadpool"]
-PROTECTED_POSTS = ["/deadpool", "/admin/deadpool/result", "/admin/deadpool/winners", "/review_burger",
+                   "/admin/deadpool", "/deadpool/history"]
+PROTECTED_POSTS = ["/deadpool", "/admin/deadpool/result", "/admin/deadpool/winners", "/admin/deadpool/seasons",
+                   "/admin/deadpool/seasons/1", "/review_burger",
                    "/change_password"]
 
 

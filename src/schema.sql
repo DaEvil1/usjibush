@@ -37,6 +37,19 @@ CREATE TABLE IF NOT EXISTS deadpool_result (
 )
 ;
 
+-- A named range of months that is summed up as one season, e.g. January-December
+-- or December of the year before to November.
+CREATE TABLE IF NOT EXISTS deadpool_season (
+    id SERIAL PRIMARY KEY,
+    "name" TEXT NOT NULL UNIQUE,
+    start_year INT NOT NULL,
+    start_month INT NOT NULL CHECK (start_month BETWEEN 1 AND 12),
+    end_year INT NOT NULL,
+    end_month INT NOT NULL CHECK (end_month BETWEEN 1 AND 12),
+    CHECK (end_year * 12 + end_month >= start_year * 12 + start_month)
+)
+;
+
 CREATE TABLE IF NOT EXISTS burger_location (
     id SERIAL PRIMARY KEY,
     "name" TEXT NOT NULL UNIQUE

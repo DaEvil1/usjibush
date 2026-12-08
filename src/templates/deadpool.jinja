@@ -28,18 +28,13 @@
                 {% endif %}
             </section>
 
-            {% if late_months %}
+            {% if late_month %}
                 <section class="card">
-                    <h2>Missed a month?</h2>
-                    <p class="hint">You can still add or change a guess for a month that has no result yet.
-                        It is marked as late, and the admin decides whether it counts.</p>
+                    <h2>Missed {{ late_month.label }}?</h2>
+                    <p class="hint">You can still add a guess for {{ late_month.label }} until its result is in.
+                        It is marked as late, can't be changed afterwards, and the admin decides whether it counts.</p>
                     <form action="/deadpool" method="post" class="inline-form">
-                        <label for="late-month">Month</label>
-                        <select id="late-month" name="month">
-                            {% for m in late_months %}
-                                <option value="{{ m.key }}">{{ m.label }}{% if m.guess %} (your guess: {{ m.guess.amount }}{{ ', late' if m.guess.late }}){% endif %}</option>
-                            {% endfor %}
-                        </select>
+                        <input type="hidden" name="month" value="{{ late_month.key }}">
                         <label for="late-amount">Amount</label>
                         <input type="number" id="late-amount" name="amount" min="0" required>
                         <button type="submit">Submit late guess</button>
@@ -48,7 +43,7 @@
             {% endif %}
 
             <section class="card">
-                <h2>Results</h2>
+                <h2>Results <a class="card-link" href="/deadpool/history">All results and standings &rarr;</a></h2>
                 {% for m in settled_months %}
                     <div class="month">
                         <h3>{{ m.label }} <span class="result">Result: {{ m.result }}</span></h3>

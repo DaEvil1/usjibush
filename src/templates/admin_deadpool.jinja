@@ -55,6 +55,32 @@
                     <p class="hint">No results yet.</p>
                 {% endfor %}
             </section>
+
+            <section class="card" id="seasons">
+                <h2>Seasons</h2>
+                <p class="hint">A season groups months for the standings on the
+                    <a class="plain-link" href="/deadpool/history">history page</a>, e.g. January 2026 – December 2026,
+                    or December 2025 – November 2026 when December's result isn't in before the season ends.</p>
+                {% for season in seasons %}
+                    <form class="inline-form season-row" method="post" action="/admin/deadpool/seasons/{{ season.id }}">
+                        <input type="text" name="name" value="{{ season.name }}" required aria-label="Season name">
+                        <label>From <input type="month" name="start" value="{{ season.start_key }}" required></label>
+                        <label>to <input type="month" name="end" value="{{ season.end_key }}" required></label>
+                        <button type="submit" name="action" value="save" class="admin_button">Save</button>
+                        <button type="submit" name="action" value="delete" class="cancel_button"
+                                onclick="return confirm('Delete the season {{ season.name }}? Guesses and results are kept.')">Delete</button>
+                    </form>
+                {% else %}
+                    <p class="hint">No seasons yet.</p>
+                {% endfor %}
+                <h3 class="subheading">New season</h3>
+                <form class="inline-form season-row" method="post" action="/admin/deadpool/seasons">
+                    <input type="text" name="name" placeholder="e.g. 2026" required aria-label="New season name">
+                    <label>From <input type="month" name="start" required></label>
+                    <label>to <input type="month" name="end" required></label>
+                    <button type="submit" class="admin_button">Add season</button>
+                </form>
+            </section>
         </div>
     </div>
 </body>

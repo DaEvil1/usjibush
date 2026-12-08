@@ -541,3 +541,51 @@ a:visited {
 .month[id] {
     scroll-margin-top: 330px;
 }
+
+/* --- Deadpool history and seasons --------------------------------------- */
+
+.card h2 .card-link, a.plain-link:link, a.plain-link:visited {
+    color: #2a5db0;
+}
+
+.card h2 .card-link {
+    font-size: 0.9rem;
+    font-weight: normal;
+    margin-left: 10px;
+}
+
+.range-title {
+    margin-top: 10px;
+}
+
+.filters input[type="month"] {
+    padding: 7px 8px;
+    border: 1px solid var(--input-border-color);
+    border-radius: 4px;
+}
+
+.data-table tr.highlight {
+    background-color: #eef3ff;
+}
+
+.subheading {
+    font-size: 1rem;
+    margin: 16px 0 4px;
+}
+
+.season-row input[type="text"] {
+    width: 180px;
+    margin: 0;
+    padding: 8px 10px;
+}
+
+.season-row input[type="month"] {
+    padding: 7px 8px;
+    border: 1px solid var(--input-border-color);
+    border-radius: 4px;
+}
+
+.season-row .cancel_button {
+    width: auto;
+    padding: 8px 16px;
+}
